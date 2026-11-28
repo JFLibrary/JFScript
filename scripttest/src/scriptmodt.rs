@@ -826,4 +826,21 @@ fn scripts(t: &mut T) {
     t.check("unknown names are warnings there", vm.add_script("g.jfs", "a += 1\nprint(a)\nprint(sonst ?? 0)").is_ok());
     t.check("and fail when they run", finish_vm(&mut vm, &mut host).is_some());
     t.eq("the program's own names are shared", vm.take_output(), String::from("2\n"));
+    // (S4) further scripts count apart from the modules: a console's thousand lines, then an
+    // import still has its room
+    let mut vm = Vm::new(&stub, Limits::default());
+    let mut files = Files::new(&[("lib.jfs", "let k = 41")]);
+    t.check("a stub", finish_vm(&mut vm, &mut files).is_none());
+    let mut ok = 0;
+    for i in 0..1000 {
+        let src = if i == 0 { "let n = 0" } else { "n += 1" };
+        if vm.add_script(&format!("zeile{}.jfs", i), src).is_ok() && finish_vm(&mut vm, &mut files).is_none() {
+            ok += 1;
+        }
+    }
+    t.eq("a thousand further scripts link and run", ok, 1000);
+    t.eq("in one scope", vm.global("n"), Some(Value::Int(999)));
+    t.check("an import after them", vm.add_script("imp.jfs", "let m = import(\"lib.jfs\")\nprint(m.k + 1)").is_ok());
+    t.check("runs", finish_vm(&mut vm, &mut files).is_none());
+    t.eq("the module ran", vm.take_output(), String::from("42\n"));
 }
