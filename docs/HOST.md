@@ -9,7 +9,9 @@ compiles and behaves as before. What stage S3 added for the gaps the first such 
 modeltool) found is marked (S3): forms, optional parameters and unions in signatures, binding a
 call, `compile_api`, the host's type names in messages, closer suggestions and removed names; the
 named arguments of the syntax pass, which reach a host's functions through its description; and
-the messages in the app's language ([below](#the-language-of-the-messages-s3)).
+the messages in the app's language ([below](#the-language-of-the-messages-s3)). Stage S4 adds
+the origin of a call: on whose behalf -- which script set -- it runs ([below](#whose-call-the-origin-s4));
+the tools that use it are in [IDE.md](IDE.md).
 
 What the script sees is in [LANGUAGE.md](LANGUAGE.md#host-objects). The checks of all of it are
 the group `scripthost` of `scripttest` ([`scripthostt.rs`](../scripttest/src/scripthostt.rs)), a

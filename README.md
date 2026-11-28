@@ -25,6 +25,8 @@ for n in config.args { print(greet(n)) }
 | [`script/`](script/lib.rs) | the language: the crate `jfscript`, used as `script` (`script::compile`, `script::Vm`) |
 | [`jfs/`](jfs/README.md) | the runner `jfs`: `.jfs` files on the command line, like `python file.py` |
 | [`scripttest/`](scripttest/src/main.rs) | the self-checks: lexer, parser, VM, standard library, language services, modules, the table of messages |
+| [`ide/`](ide/lib.rs) | the crate `jfscript-ide`, used as `ide`: scripts in an app -- a runner with fuel per call and per frame, rights per script set (`plat::policy`), console, editor ([docs/IDE.md](docs/IDE.md)) |
+| [`idedemo/`](idedemo/src/main.rs) | the app that shows it: a drawing board whose shapes scripts automate |
 | [`docs/LANGUAGE.md`](docs/LANGUAGE.md) | the language, its standard library, the host interface, modules, the debugger |
 | [`docs/HOST.md`](docs/HOST.md) | how an app gives scripts its objects: properties, methods, operators, events, the description for the editor and the object catalogue, and the language of the messages (German or English) |
 | [`docs/RICHTUNG.md`](docs/RICHTUNG.md) | the direction (German): what JFScript is for and its stages |
@@ -49,11 +51,12 @@ You need Rust through rustup (1.98 or later). JFLib comes from crates.io. The te
 scripts need Python 3.11.
 
 ```sh
-cargo build --workspace                       # jfs and scripttest
+cargo build --workspace                       # jfs, scripttest, idedemo
 cargo run -p jfs -- -e "print(1 + 2)"          # a one-liner
 cargo jflib test -p jfs                       # the runner's example cases
 cargo jflib test -p scripttest                # every self-check
-python tools/linux_test.py                    # both on Linux, from Windows through WSL
+cargo jflib test -p idedemo                   # jfscript-ide: its checks and window scripts
+python tools/linux_test.py                    # all three on Linux, from Windows through WSL
 ```
 
 The same commands work on Windows, Linux and macOS, without `--target`.
