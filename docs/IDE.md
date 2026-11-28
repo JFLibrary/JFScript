@@ -150,18 +150,153 @@ restricts. The design follows from that:
   Since plat refuses in a scope without asking, the runner asks instead: after each slice it takes
   plat's refusals of that frame (`Frame::run` gives them, matched by the frame's unique name in
   `plat::policy::denials()`) and turns each into a `Question` ("Ein Skript von „Zeichnung.board“
-  möchte eine Datei schreiben: …"); "Einmal erlauben" adds exactly that one rule (`rule_for`: the
-  path, the URL's scheme, the host and port, the program) to the frame until the set goes,
-  "Ablehnen" keeps it out and it is not asked again. The script got a refusal the first time and
-  tries again (as with plat's own Pending). The app's bound still holds above it: plat checks the
-  app's rules after the scope, and an ask line of the app asks once more.
+  möchte eine Datei schreiben: …"). Under it the bar says what allowing grants and how long
+  ("Erlauben gilt für genau die Datei C:/…/doc.txt (lesen und schreiben) – bis
+  „Zeichnung.board“ geschlossen wird."); "Erlauben, solange das Dokument offen ist" adds that
+  one rule (`rule_for`) to the frame until the set goes (the document is closed or opened anew),
+  "Ablehnen" keeps it out as long and it is not asked again. The script got a refusal the first
+  time and tries again (as with plat's own Pending). The app's bound still holds above it: plat
+  checks the app's rules after the scope, and an ask line of the app asks once more.
 * **The host's own work** for the object model runs inside the slice too, so the frame applies to
   it; a host does file work of its own (an autosave, its document's file) outside the slice, or
   after it.
 
-The checks: `idedemo --check` (group rights) and [`tests/rights.uis`](../idedemo/tests/rights.uis)
+**A question never grants more than it shows** (`rights::rule_for`, `grants`, `why_not`). plat's
+rules are lines of a manifest without an escape: blanks split a line into patterns, `#` and `"`
+start a comment or a reason, `*` matches any run and `?` one character inside a segment (`**`
+crosses folders), `$NAME` is a variable. So:
+
+| A refused access | The rule | What the bar says allowing grants |
+| --- | --- | --- |
+| a file (`fs.read`, `fs.write`), a program or a library by its path | the normalised path, exactly | "genau die Datei … (lesen)" / "(lesen und schreiben)": `fs.write` reads too |
+| the same with a blank, `#`, `"`, `*`, `?`, `$` or a control character | none: plat's pattern would match more (wave 1 turned them into `?`) | -- the console says why ("Zugriff verweigert: … – lässt sich nicht einzeln erlauben: der Pfad enthält ein Zeichen, das in den Regeln mehr als sich selbst bedeutet") |
+| a program by its name | `process NAME` (none with those characters) | "jedes Programm namens …, wo das System es findet" |
+| a URL | `url SCHEME`: plat 0.2.1 has rules per scheme only (`policy.rs` around line 1746) | "jede Adresse mit https:, nicht nur diese" |
+| a connection or a listener to an address and a port (`10.0.0.2:80`, `[::1]:8080`) | exactly that address and port | "Verbindungen zu genau …" |
+| a name to resolve (`net.connect example.org`, no port) | none: a name rule would also open port 53 to every address (plat's DNS rule) | -- the console says why |
+| print, secrets, fs.user, input.global, autostart, audio, screen, location, sensors | the right without a target (plat has none narrower) | all of it: "alle Passwörter und Schlüssel der App im System, nicht nur diesen", "alle Dateien, die du der App gegeben hast, nicht nur diese" .. |
+| anything in the app's own folders (config, data, cache, logs: its settings, the trust store and the bindings of the window "Skripte") or the user's scripts folder (`rights::protect`) | none: a document's script could change what runs with more rights later | -- "lässt sich nicht erlauben: der Ordner gehört der App …" |
+
+The button was "Einmal erlauben" in wave 1, but the rule holds until the set goes, not once; it
+says that now, and the line above it says how long. The price of exact rules: a path with a blank
+(a Windows user folder such as "C:/Users/Max Mustermann/…") gets no rule at all; plat 0.2.1 would
+need an escape or a quoted pattern, or rights made from exact paths, for it. Left as it is: plat
+compares paths without case on Windows with Unicode's lower case, NTFS with its own table (a
+handful of letters differ); the checks are lexical (a symbolic link inside an allowed path
+reaches its target).
+
+The checks: `idedemo --check` (group rights; group questions for the fixes: every special
+character, the exact rule against plat's own matcher, the URL and net forms, the protected
+folders, the runner's note, the label) and [`tests/rights.uis`](../idedemo/tests/rights.uis)
 (the user's script in three folders: allowed, asked -- refused, then allowed --, refused; a
-document's script refused, asked, allowed once, then a new set refused and not asked again).
+document's script refused, asked, allowed while open, then a new set refused and not asked
+again).
+
+## The window Skripte and the trust bar
+
+Wave 2 (b), G5.2 and G8.2: [`scripts.rs`](../ide/scripts.rs) (`ScriptsPanel`, the window as a tab
+of `panels_pane`) and [`trust.rs`](../ide/trust.rs) (`TrustBar`, `TrustStore`). `standard_panels`
+registers one `ScriptsPanel`; it carries a `TrustBar` and hands it the `bar` and
+`document_opened` hooks (`TrustBar` is a `Panel` of its own too, for an app that wants the bar
+without the window: its tab lists the trusted documents).
+
+**The trust bar.** A document's scripts are off when it opens (`Ide::open_document`). In
+`document_opened` the bar reads the trust store again and looks up `ScriptSet::hash()` (SHA-256
+of the scripts' names and texts in order):
+
+* trusted: `runner.enable(set, true)` at once, no bar; the console says „Zeichnung.board“ ist
+  vertraut: seine Skripte laufen;
+* else the bar shows (`Ide::bars`, above the document): "Dieses Dokument enthält Skripte", "Die
+  Skripte von „Zeichnung.board“ sind aus." (or "… haben sich geändert, seit du dem Dokument
+  vertraut hast" when a document of that name was trusted with other scripts), "Auch
+  eingeschaltet dürfen sie nur mit dem Dokument arbeiten; für alles andere fragen sie.", and
+  * **Einmal ausführen**: on for this opening;
+  * **Diesem Dokument vertrauen**: the hash into the store, then on; the next opening runs them
+    without the bar;
+  * its close button: they stay off.
+
+A changed script (or a renamed one) is another hash: the bar asks again. The same scripts in
+another document are trusted too (the hash counts, not the name). Trusted or not, they run in the
+narrowest frame ([Rights](#rights-g51-g52)): their document through the object model, anything
+else a question. There are no trusted folders. Several documents waiting: one bar after the
+other, the oldest first; one turned on elsewhere (the window's switch, the demo's `cmd 811`) is no
+longer asked.
+
+**The window "Skripte".** One list of the scripts with their state: the user's (every `.jfs` of
+`Config::user_dir`, read again at most once a second while the window is drawn, and the
+editor's script when it is no file yet): "main.jfs – bereit", "tools.jfs – nicht geladen" (not the
+user's set's program); every document's: "Zeichnung.board: start.jfs – aus". For the chosen
+script:
+
+* **Eingeschaltet**: `runner.enable(set, on)` of its set (the user's or the document's; off keeps
+  the state, on goes on); **Skript ausführen** (the user's): the user's set anew from that script,
+  as Ausführen does with the editor's (the editor's own script with the editor's text:
+  `Ide::run_user`); **Neu starten** (a document's, while on): its set anew;
+* a document's trust: "Vertraut: läuft beim Öffnen ohne Frage", "Nicht vertraut: die Leiste
+  fragt", "Nicht vertraut: diesmal eingeschaltet", "Nicht vertraut: aus"; **Vertrauen entfernen**
+  takes the hash out of the store (they run on this time; the next opening asks);
+* its functions: the top-level `fn`s without parameters (`scripts::functions`, as VBA lists the
+  Subs without arguments), "save_note()"; **Funktion ausführen**, **In der Symbolleiste** (a
+  button after Ausführen and Stopp, through the `toolbar` hook) and a **Tastenkürzel** (Strg +
+  Umschalt + 1 to 9, through the `keys` hook; a shortcut another function had moves here).
+
+"Vertraute Dokumente (N)" opens the store's list ("Zeichnung.board – 3f2a…"); "Aus der Liste
+nehmen" takes one out.
+
+**Running a bound function** (a button, a shortcut, the window): a user's script's function runs
+in the user's set; when the set holds another program, it is made anew from that script first
+(its top-level code runs, then the call), and a set that is off is turned on (the user asked). A
+document's function runs only while its set is on: off, its button is disabled and a shortcut
+only says so. Turning a document's scripts on is the trust bar's or the window's switch, never a
+binding's. The user's bindings are kept across restarts; a document's live as long as its set
+(closing or opening the document anew drops them).
+
+**Where the files are.** `trust::set_config_dir(dir)` (default `config://`, the app's settings
+folder; the app writes there outside any frame; another folder is protected like the scripts
+folder) holds both:
+
+```text
+ide-trust.txt                      ide-bindings.txt
+jfscript-ide trust 1               jfscript-ide bindings 1
+# comments, empty lines skipped    # comments, empty lines skipped
+<64 hex digits>\t<name to show>    <script file>\t<function>\t<button|->\t<ctrl+shift+1|->
+```
+
+Both read strictly and safely: the first line must be the header (else nothing is read: nothing
+trusted, nothing bound), a line that does not parse is skipped and `damaged()` says so (the window
+shows a line), more than 1 MiB or more than 4096 trusted / 64 bound entries are not read, a BOM
+and CR LF are fine. A trusted hash is 64 hex digits of either case; a document's name is only to
+show (one line, at most 200 characters). A binding's script is a file of the scripts folder (no
+`/`, `\`, control character, not `.` or `..`), its function a JFScript name, its shortcut Ctrl
+and / or Alt with a letter or digit, or F1..F12 alone; a shortcut bound twice stays with the
+first. Writing is `plat::write_file` (a sibling renamed over the file): the header, then what was
+readable, so a damaged line is gone after the next save. A file that cannot be written leaves a
+note in the console (the trust holds for this opening only).
+
+The app's own folders are never offered to a document's script by a question (above), so a
+document cannot trust itself or bind itself through these files. The user's scripts can write
+them: they have the app's rights, `config://` included (G5.1).
+
+**The demo.** `idedemo --ide-config DIR` moves the files; a test run (`--script`) without
+`--scripts` / `--ide-config` keeps both folders in memory (`mem://scripts`, `mem://ide`), so a
+test never reads or writes the real ones. `cmd 806` puts the sample "Werkzeuge" (functions
+`hallo`, `zaehlen` and one with a parameter) into the editor, `cmd 816 1` saves the editor's
+script as `tools.jfs` of the scripts folder, `cmd 810 1` opens the sample document with one line
+of its script changed; `cmd 811` still turns a document's scripts on past the bar (rights.uis).
+
+The checks: `idedemo --check`, groups trust (the store: hex, write, read, a foreign header, bad
+lines, bytes that are no text, too big, saved again, remove; through `Ide::open_document`:
+untrusted off, trusted on at once in its own frame, changed off, the hash not the name, no
+scripts; trust and untrust), bindings (shortcuts, `functions`, the file and its damaged lines, a
+restart reading it back, a document's binding never in the file and gone with its document, a
+shortcut moving, running: a document's only while on, the user's set made from its script once,
+on again after Stopp, a missing script; unbinding) and questions (Rights);
+[`tests/trust.uis`](../idedemo/tests/trust.uis) (closed: off; once; trusted: no bar next time, its
+write still asks; the window shows it; changed: the bar again; the window takes the trust back)
+and [`tests/scripts.uis`](../idedemo/tests/scripts.uis) (the list with states, a function run,
+on the tool bar, on Strg+Umschalt+1, off and on, the shortcut moving, a script run from the
+window, a document's function on the tool bar, disabled while its scripts are off, gone with the
+document).
 
 ## The console
 
