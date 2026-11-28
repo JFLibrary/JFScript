@@ -3,7 +3,8 @@
 // call and per frame, the frame of rights of each set (plat::policy::on_behalf), the console,
 // the editor with the language services.  Built only from JFLib's general widgets
 // (ui.code_editor with CodeAssist, ui.terminal, buttons, info bars); JFLib has nothing of it.
-// The architecture, the seams for wave 2 and the app's side: docs/IDE.md.
+// The panels (debugger, catalogue, the window "Skripte" with the trust bar) plug in through the
+// Panel trait.  The architecture, the panels and the app's side: docs/IDE.md.
 //
 //   Ide::new(api, cfg, script) -> Ide   the app's description (script::Api), its Config (ids,
 //                                  timer, budget, PERMISSIONS, the user's scripts folder) and the
@@ -20,16 +21,19 @@
 //                                  editor, panels and console in a split
 //   ide.run_user() / stop_user()   Ausführen / Stopp of the user's script (the editor's text)
 //   ide.open_document(doc, name, scripts) -> SetId / close_document(doc) / document_set(doc)
-//                                  a document's scripts: a set that is off (G5.2) until something
-//                                  enables it (wave 2: the trust bar)
+//                                  a document's scripts: a set that is off (G5.2) until the trust
+//                                  bar (trust.rs) or the window "Skripte" enables it
 //   ide.emit(ty, id, event, args)  an event of the app's object model to the scripts' listeners
-//   ide.add_panel(Box<dyn Panel>)  a tool of its own (wave 2: debugger, catalogue, the window
-//                                  "Skripte" with the trust bar)
+//   ide.add_panel(Box<dyn Panel>)  a tool of the app's own besides standard_panels
 //   ide.runner / editor / console  the parts themselves (runner.rs, editor.rs, console.rs)
+//
+// A new VM of a set (Runner::take_built) reaches every panel's set_built before it runs, also one
+// a panel built in its own hook: deliver_built after the hooks, at the latest at the next tick.
 //
 // Modules: runner (sets, invocations, budget, events, timers, await, questions), host (timer.*,
 // import, the app's host around them), rights (the frame of rights of a set), console, editor,
-// ask (the questions' bar), texts (de / en, locales/ide.tsv).
+// ask (the questions' bar), texts (de / en, locales/ide.tsv); the panels debugger, catalogue,
+// scripts (the window "Skripte") and trust (the trust bar and its store).
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -44,12 +48,12 @@ pub mod host;
 pub mod rights;
 pub mod runner;
 
-// ---- wave 2 (a): the debugger view and the object catalogue (docs/IDE.md "Wave 2"); its modules here
+// the panels (docs/IDE.md "Panels"): the debugger view and the object catalogue, the window
+// "Skripte" and the trust bar
 pub mod catalogue;
 pub mod debugger;
-
-// ---- wave 2 (b): the window "Skripte" and the trust bar (docs/IDE.md "Wave 2"); its modules here
-
+pub mod scripts;
+pub mod trust;
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -99,8 +103,8 @@ pub struct Config {
     pub user_dir: String,
 }
 
-/// a tool of the IDE (wave 2: the debugger, the catalogue, the window "Skripte"); every method
-/// gets the Ide (without its panels)
+/// a tool of the IDE (the debugger, the catalogue, the window "Skripte"); every method gets the
+/// Ide (without its panels)
 pub trait Panel {
     /// the name of its tab, in the UI language
     fn title(&self) -> String;
@@ -119,8 +123,8 @@ pub trait Panel {
     fn document_opened(&mut self, ide: &mut Ide, set: SetId) {
         let _ = (ide, set);
     }
-    /// a set has a new VM (run_user, open_document) before anything of it ran: breakpoints go
-    /// into it here
+    /// a set has a new VM (run_user, open_document, runner.replace from a panel) before anything
+    /// of it ran: breakpoints go into it here
     fn set_built(&mut self, ide: &mut Ide, set: SetId) {
         let _ = (ide, set);
     }
@@ -135,18 +139,10 @@ pub trait Panel {
     }
 }
 
-/// the panels every app gets: wave 2 adds its own here, a line each in its own place
-/// (docs/IDE.md "Wave 2")
-#[allow(unused_mut)]
+/// the panels every app gets (docs/IDE.md "Panels")
 fn standard_panels() -> Vec<Box<dyn Panel>> {
-    let mut p: Vec<Box<dyn Panel>> = Vec::new();
-    // ---- wave 2 (a): the debugger, the object catalogue
-    p.push(Box::new(debugger::Debugger::new()));
-    p.push(Box::new(catalogue::Catalogue::new()));
-
-    // ---- wave 2 (b): the window "Skripte" with the trust bar
-
-    p
+    let p: [Box<dyn Panel>; 3] = [Box::new(debugger::Debugger::new()), Box::new(catalogue::Catalogue::new()), Box::new(scripts::ScriptsPanel::new())];
+    p.into()
 }
 
 /// the tools together (see the module comment)
@@ -158,6 +154,8 @@ pub struct Ide {
     pub user: SetId,
     cfg: Config,
     panels: Vec<Box<dyn Panel>>,
+    /// how deep each_panel runs (the panels are out while it is above 0)
+    panel_depth: u32,
     panel: i32,
     /// documents and their sets
     docs: Vec<(u64, SetId)>,
@@ -184,6 +182,7 @@ impl Ide {
             user,
             cfg,
             panels: standard_panels(),
+            panel_depth: 0,
             panel: 0,
             docs: Vec::new(),
             armed: None,
@@ -207,14 +206,46 @@ impl Ide {
         self.panels.len()
     }
 
-    // f with every panel and the Ide without them
+    // f with every panel and the Ide without them; afterwards (outside any panel) the sets that
+    // got a new VM meanwhile are told to every panel (deliver_built)
     fn each_panel(&mut self, mut f: impl FnMut(&mut dyn Panel, &mut Ide)) {
         let mut ps = core::mem::take(&mut self.panels);
+        self.panel_depth += 1;
         for p in ps.iter_mut() {
             f(p.as_mut(), self);
         }
+        self.panel_depth -= 1;
         ps.append(&mut self.panels);
         self.panels = ps;
+        self.deliver_built();
+    }
+
+    // Panel::set_built for every set that got a new VM (Runner::take_built) -- also for one a
+    // panel built in its own hook (the window "Skripte"), where the panels are out: then later,
+    // when the outermost each_panel is done; always before the next tick runs anything
+    fn deliver_built(&mut self) {
+        if self.panel_depth > 0 {
+            return;
+        }
+        loop {
+            let built = self.runner.take_built();
+            if built.is_empty() {
+                break;
+            }
+            for set in built {
+                if self.runner.set(set).is_some() {
+                    self.each_panel(|p, ide| p.set_built(ide, set));
+                }
+            }
+        }
+    }
+
+    // a panel being outside its hooks (panels_pane takes the chosen one out by hand)
+    fn with_panel_out<R>(&mut self, f: impl FnOnce(&mut Ide) -> R) -> R {
+        self.panel_depth += 1;
+        let r = f(self);
+        self.panel_depth -= 1;
+        r
     }
 
     // ---- the clock and the timer
@@ -274,6 +305,7 @@ impl Ide {
     /// one tick at now (ms) without the UI (Ide::command does this; tests call it directly):
     /// the runner's frame, its lines to the console, the panels told
     pub fn tick(&mut self, now: u64, host: &mut dyn Host) -> TickStats {
+        self.deliver_built();
         let st = self.runner.tick(now, host);
         self.flush();
         self.each_panel(|p, ide| p.ticked(ide));
@@ -304,8 +336,7 @@ impl Ide {
         let s = Script::new(&self.editor.name, &self.editor.text());
         self.runner.replace(self.user, alloc::vec![s]);
         self.console.note(&tf!("{} läuft", self.editor.name));
-        let user = self.user;
-        self.each_panel(|p, ide| p.set_built(ide, user));
+        self.deliver_built();
         self.user
     }
 
@@ -323,7 +354,7 @@ impl Ide {
         let set = self.runner.add_set(SetKind::Document(doc), name, scripts, loader);
         self.docs.push((doc, set));
         self.flush();
-        self.each_panel(|p, ide| p.set_built(ide, set));
+        self.deliver_built();
         self.each_panel(|p, ide| p.document_opened(ide, set));
         set
     }
@@ -437,16 +468,18 @@ impl Ide {
         let mut ps = core::mem::take(&mut self.panels);
         ui.next_size(-1, -1);
         ui.box_begin(0, BOX_V, 4);
-        ps[k].view(ui, id, self);
+        self.with_panel_out(|ide| ps[k].view(ui, id, ide));
         ui.box_end();
         ps.append(&mut self.panels);
         self.panels = ps;
+        self.deliver_built();
     }
 
     /// the default arrangement: the questions' bar, the tool bar, then the editor over the
     /// console (and the panels beside the editor when there are any)
     pub fn view(&mut self, ui: &mut Ui, split: &mut i32) {
         self.questions_bar(ui);
+        self.bars(ui);
         self.toolbar(ui);
         ui.next_size(-1, -1);
         ui.split_begin(self.cfg.id + ID_SPLIT, *split, true);

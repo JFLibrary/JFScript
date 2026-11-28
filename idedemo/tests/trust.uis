@@ -1,0 +1,71 @@
+# the trust bar (G5.2): a document's scripts are off when it opens and a bar asks -- closing it
+# leaves them off, "Einmal ausführen" runs them this time, "Diesem Dokument vertrauen" also keeps
+# the hash of its scripts (the trust store; a test run keeps it in memory, mem://ide), so the next
+# opening runs them without the bar; a changed script is another hash and asks again; the window
+# "Skripte" shows the trust and takes it back.  Trusted or not, a document's script runs in the
+# narrowest frame: its write is still a question.
+size 1200 760
+cmd 810
+expect "Dieses Dokument enthält Skripte" exists
+expect "Einmal ausführen" exists
+expect "Diesem Dokument vertrauen" exists
+expect text:"Dokument: Zeichnung.board (aus)" exists
+shot build/idedemo/trust_bar.png
+# closed: they stay off
+click "Close"
+expect "Dieses Dokument enthält Skripte" missing
+expect text:"Die Skripte von „Zeichnung.board“ bleiben aus" exists
+wait 50
+expect text:"Dokument: Zeichnung.board (aus)" exists
+# once: they run this time
+cmd 810
+expect "Dieses Dokument enthält Skripte" exists
+click "Einmal ausführen"
+wait 50
+expect "Dieses Dokument enthält Skripte" missing
+expect text:"[Zeichnung.board] Dokument-Skript: 2 Formen" exists
+expect text:"Dokument: Zeichnung.board (bereit)" exists
+expect "Ein Skript möchte mehr, als es darf" exists
+click "Ablehnen"
+# not trusted: the bar asks again; trusted from now on
+cmd 810
+expect "Dieses Dokument enthält Skripte" exists
+click "Diesem Dokument vertrauen"
+expect "Dieses Dokument enthält Skripte" missing
+expect text:"„Zeichnung.board“ ist jetzt vertraut: seine Skripte laufen beim nächsten Öffnen ohne Frage" exists
+wait 50
+click "Ablehnen"
+# trusted: no bar, they run at once -- and their write still asks
+cmd 810
+expect "Dieses Dokument enthält Skripte" missing
+expect text:"„Zeichnung.board“ ist vertraut: seine Skripte laufen" exists
+wait 50
+expect text:"Dokument: Zeichnung.board (bereit)" exists
+expect "Ein Skript möchte mehr, als es darf" exists
+click "Ablehnen"
+click "Skripte"
+click listitem:"Zeichnung.board: start.jfs – bereit"
+expect text:"Vertraut: läuft beim Öffnen ohne Frage" exists
+expect "Vertraute Dokumente (1)" exists
+# a changed script: another hash, the bar asks again
+cmd 810 1
+expect "Dieses Dokument enthält Skripte" exists
+expect text:"Dokument: Zeichnung.board (aus)" exists
+click listitem:"Zeichnung.board: start.jfs – aus"
+expect text:"Nicht vertraut: die Leiste fragt" exists
+click "Close"
+expect text:"Nicht vertraut: aus" exists
+# the unchanged one is still trusted; the window takes the trust back
+cmd 810
+expect "Dieses Dokument enthält Skripte" missing
+wait 50
+click "Ablehnen"
+click listitem:"Zeichnung.board: start.jfs – bereit"
+click "Vertrauen entfernen"
+expect text:"„Zeichnung.board“ ist nicht mehr vertraut: beim nächsten Öffnen fragt die Leiste wieder" exists
+expect text:"Nicht vertraut: diesmal eingeschaltet" exists
+expect "Vertraute Dokumente (0)" exists
+cmd 810
+expect "Dieses Dokument enthält Skripte" exists
+expect text:"Dokument: Zeichnung.board (aus)" exists
+expect_nowarn

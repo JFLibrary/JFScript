@@ -29,7 +29,6 @@ etwas außerhalb des Dokuments tun	do something outside the document
 Ein Skript von „{}“ möchte {}.	A script of “{}” wants to {}.
 Ein Skript von „{}“ möchte {}: {}	A script of “{}” wants to {}: {}
 Ein Skript möchte mehr, als es darf	A script wants more than it may
-Einmal erlauben	Allow once
 Ablehnen	Refuse
 
 # the console and the editor (console.rs, editor.rs)
@@ -62,7 +61,7 @@ Konsole {}	Console {}
 {}: das Skript rechnete zu lange und wurde beendet – die App läuft weiter	{}: the script computed too long and was ended – the app goes on
 Zugriff wartet auf deine Antwort: {} {}	Access waits for your answer: {} {}
 Zugriff verweigert: {} {}	Access refused: {} {}
-Zugriff verweigert: {} {} (lässt sich nicht einzeln erlauben)	Access refused: {} {} (cannot be allowed on its own)
+Zugriff verweigert: {} {} – {}	Access refused: {} {} – {}
 Zugriff verweigert: {} {} – die Rechte der App erlauben es nicht	Access refused: {} {} – the app's permissions do not allow it
 Zugriff verweigert, bis du ihn erlaubst: {} {}	Access refused until you allow it: {} {}
 Fehler	Error
@@ -122,3 +121,85 @@ Umbenennen	Rename
 Neuer Name (an jeder Stelle im Skript)	New name (at every place in the script)
 
 # ---- wave 2 (b): the window "Skripte" and the trust bar (scripts.rs, trust.rs)
+# the questions: what allowing grants, how long (ask.rs, rights.rs)
+eine Bibliothek laden	load a library
+mit der Anmeldung starten	start when you sign in
+Töne ausgeben	play sounds
+ein globales Tastenkürzel belegen	take a global shortcut
+den Bildschirm aufnehmen	capture the screen
+den Standort lesen	read the location
+die Bewegungssensoren lesen	read the motion sensors
+eine Datei lesen, die du der App gegeben hast	read a file you gave the app
+Erlauben gilt für {} – bis „{}“ geschlossen wird.	Allowing it covers {} – until “{}” is closed.
+Erlauben, solange das Dokument offen ist	Allow while the document is open
+genau die Datei {} (lesen)	exactly the file {} (read)
+genau die Datei {} (lesen und schreiben)	exactly the file {} (read and write)
+jede Adresse mit {}:, nicht nur diese	every address with {}:, not only this one
+jedes Programm namens {}, wo das System es findet	every program named {}, wherever the system finds it
+genau das Programm {}	exactly the program {}
+genau die Bibliothek {}	exactly the library {}
+Verbindungen zu genau {}	connections to exactly {}
+Verbindungen annehmen auf genau {}	accepting connections on exactly {}
+das Drucken, so oft das Skript will	printing, as often as the script wants
+alle Passwörter und Schlüssel der App im System, nicht nur diesen	all of the app's passwords and keys in the system, not only this one
+den Start der App mit der Anmeldung	starting the app when you sign in
+die Ausgabe von Tönen	playing sounds
+alle globalen Tastenkürzel, nicht nur dieses	all global shortcuts, not only this one
+Bilder des ganzen Bildschirms	pictures of the whole screen
+den Standort des Geräts	the device's location
+die Bewegungssensoren des Geräts	the device's motion sensors
+alle Dateien, die du der App gegeben hast, nicht nur diese	all files you gave the app, not only this one
+lässt sich nicht einzeln erlauben	cannot be allowed on its own
+lässt sich nicht einzeln erlauben: kein gültiger Pfad	cannot be allowed on its own: not a valid path
+lässt sich nicht einzeln erlauben: der Pfad enthält ein Zeichen, das in den Regeln mehr als sich selbst bedeutet (Leerzeichen, * ? $ # ")	cannot be allowed on its own: the path has a character that means more than itself in the rules (blank, * ? $ # ")
+lässt sich nicht einzeln erlauben: der Name enthält ein Zeichen, das in den Regeln mehr als sich selbst bedeutet (Leerzeichen, * ? $ # ")	cannot be allowed on its own: the name has a character that means more than itself in the rules (blank, * ? $ # ")
+lässt sich nicht erlauben: der Ordner gehört der App (ihre Einstellungen, Daten und die Skripte des Anwenders)	cannot be allowed: the folder is the app's (its settings, its data and the user's scripts)
+lässt sich nicht einzeln erlauben: keine Adresse mit einem Schema	cannot be allowed on its own: not an address with a scheme
+lässt sich nicht einzeln erlauben: eine Regel für einen Namen öffnete auch Port 53 zu jeder Adresse	cannot be allowed on its own: a rule for a name would also open port 53 to every address
+lässt sich nicht einzeln erlauben: keine einzelne Adresse mit Port	cannot be allowed on its own: not one address with a port
+
+# the trust bar and the trust store (trust.rs)
+Dieses Dokument enthält Skripte	This document contains scripts
+Die Skripte von „{}“ sind aus.	The scripts of “{}” are off.
+Die Skripte von „{}“ haben sich geändert, seit du dem Dokument vertraut hast; sie sind aus.	The scripts of “{}” changed since you trusted the document; they are off.
+Auch eingeschaltet dürfen sie nur mit dem Dokument arbeiten; für alles andere fragen sie.	Even when on, they may only work with the document; for anything else they ask.
+Einmal ausführen	Run once
+Diesem Dokument vertrauen	Trust this document
+Die Skripte von „{}“ laufen, diesmal	The scripts of “{}” run, this time
+Die Skripte von „{}“ bleiben aus	The scripts of “{}” stay off
+„{}“ ist vertraut: seine Skripte laufen	“{}” is trusted: its scripts run
+„{}“ ist jetzt vertraut: seine Skripte laufen beim nächsten Öffnen ohne Frage	“{}” is trusted now: its scripts run without asking when it opens next
+„{}“ ist nicht mehr vertraut: beim nächsten Öffnen fragt die Leiste wieder	“{}” is no longer trusted: the bar asks again when it opens next
+Das Vertrauen ließ sich nicht speichern ({})	The trust could not be saved ({})
+Die Liste war beschädigt; gelesen ist, was lesbar war ({}).	The list was damaged; what was readable is read ({}).
+Keinem Dokument wird vertraut.	No document is trusted.
+Aus der Liste nehmen	Remove from the list
+Vertrauen	Trust
+Vertraute Dokumente	Trusted documents
+
+# the window "Skripte" (scripts.rs)
+Skripte	Scripts
+nicht geladen	not loaded
+Wähle ein Skript: seine Funktionen lassen sich ausführen und an Schaltflächen und Tastenkürzel hängen.	Choose a script: its functions can be run and bound to buttons and shortcuts.
+Eingeschaltet	On
+{}: eingeschaltet	{}: on
+{}: ausgeschaltet	{}: off
+Skript ausführen	Run script
+Neu starten	Restart
+Vertraut: läuft beim Öffnen ohne Frage	Trusted: runs without asking when it opens
+Nicht vertraut: die Leiste fragt	Not trusted: the bar asks
+Nicht vertraut: diesmal eingeschaltet	Not trusted: on this time
+Nicht vertraut: aus	Not trusted: off
+Vertrauen entfernen	Remove trust
+Keine Funktion ohne Parameter	No function without parameters
+Funktionen	Functions
+Funktion ausführen	Run function
+In der Symbolleiste	On the tool bar
+Tastenkürzel:	Shortcut:
+Kein Tastenkürzel	No shortcut
+Vertraute Dokumente ({})	Trusted documents ({})
+Die Belegungen waren beschädigt; gelesen ist, was lesbar war ({}).	The bindings were damaged; what was readable is read ({}).
+Die Belegungen ließen sich nicht speichern ({})	The bindings could not be saved ({})
+Mehr als {} Belegungen gibt es nicht	There are no more than {} bindings
+{}: das Skript gibt es nicht, oder es lässt sich nicht lesen	{}: the script does not exist, or it cannot be read
+{}: die Skripte von „{}“ sind aus	{}: the scripts of “{}” are off

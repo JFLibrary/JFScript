@@ -390,6 +390,8 @@ pub struct Runner {
     questions: Vec<Question>,
     next_q: u32,
     last: TickStats,
+    /// the sets that got a new VM since take_built (Ide tells its panels: Panel::set_built)
+    built: Vec<SetId>,
 }
 
 impl Runner {
@@ -409,7 +411,14 @@ impl Runner {
             questions: Vec::new(),
             next_q: 1,
             last: TickStats::default(),
+            built: Vec::new(),
         }
+    }
+
+    /// the sets that got a new VM (add_set, replace) since the last call, oldest first; nothing
+    /// of them has run yet, since only tick runs
+    pub fn take_built(&mut self) -> Vec<SetId> {
+        core::mem::take(&mut self.built)
     }
 
     /// the description scripts are compiled with (the app's and timer.*)
@@ -499,6 +508,9 @@ impl Runner {
 
     // a new VM of the set's scripts (the program, then the others queued)
     fn build(&mut self, set: &mut ScriptSet, scripts: Vec<Script>) {
+        if !self.built.contains(&set.id) {
+            self.built.push(set.id);
+        }
         set.scripts = scripts;
         set.errors.clear();
         set.vm = None;
@@ -892,7 +904,7 @@ impl Runner {
                 continue;
             }
             match rule_for(d.kind, &target) {
-                None => out.push(Line { set: id, kind: LineKind::Info, text: tf!("Zugriff verweigert: {} {} (lässt sich nicht einzeln erlauben)", d.kind, target) }),
+                None => out.push(Line { set: id, kind: LineKind::Info, text: tf!("Zugriff verweigert: {} {} – {}", d.kind, target, crate::rights::why_not(d.kind, &target)) }),
                 Some(rule) => match self.sets[i].frame.decided(&rule) {
                     None => ask.push((d.kind, target, rule)),
                     Some(true) => out.push(Line { set: id, kind: LineKind::Info, text: tf!("Zugriff verweigert: {} {} – die Rechte der App erlauben es nicht", d.kind, target) }),

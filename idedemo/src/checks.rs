@@ -17,6 +17,12 @@
 //            English cell and the same placeholders, every row a key), the demo's catalogue
 //            against its texts, the English texts, German again
 //   board    the document format (load, save, again), the description (Api::validate)
+//   built    Panel::set_built for every new VM before it runs: one a panel's hook built by
+//            runner.replace (as the window "Skripte" does) is told at the next tick
+//   debugger, catalogue, console   wave 2 (a): checks/wave2a.rs
+//   trust, bindings, questions   wave 2 (b): checks/trust_scripts.rs
+
+mod trust_scripts;
 
 use alloc::format;
 use alloc::string::String;
@@ -58,10 +64,10 @@ impl T {
 }
 
 pub fn run() -> i32 {
-    let groups: [(&'static str, fn(&mut T)); 4] = [("runner", runner), ("rights", rights), ("texts", texts), ("board", board_doc)];
+    let groups: [(&'static str, fn(&mut T)); 5] = [("runner", runner), ("rights", rights), ("texts", texts), ("board", board_doc), ("built", built)];
     let only = plat::arg_value("--only");
     let (mut failed, mut total) = (0, 0);
-    for (name, f) in groups.into_iter().chain(wave2a::GROUPS.iter().copied()) {
+    for (name, f) in groups.into_iter().chain(wave2a::GROUPS.iter().copied()).chain(trust_scripts::GROUPS) {
         if only.as_deref().is_some_and(|o| o != name) {
             continue;
         }
@@ -73,6 +79,53 @@ pub fn run() -> i32 {
     }
     plat::write_stdout(format!("idedemo --check: {} of {} checks passed\n", total - failed, total).as_bytes());
     failed.min(100) as i32
+}
+
+// ---------------------------------------------------------------- the panels told of new VMs
+
+fn built(t: &mut T) {
+    use alloc::boxed::Box;
+    use alloc::rc::Rc;
+    use core::cell::RefCell;
+    use ide::{Config, Ide, Panel, SetId};
+
+    // a panel that writes down each set_built with whether the set's script printed already
+    struct Probe(Rc<RefCell<Vec<(SetId, bool)>>>);
+    impl Panel for Probe {
+        fn title(&self) -> String {
+            String::from("probe")
+        }
+        fn view(&mut self, _ui: &mut ui::Ui, _id: u32, _ide: &mut Ide) {}
+        fn set_built(&mut self, ide: &mut Ide, set: SetId) {
+            let ran = ide.console.text().contains("lief");
+            self.0.borrow_mut().push((set, ran));
+        }
+    }
+
+    let cfg = Config { id: 0x0010_0000, timer: 0x4A53_0001, budget: Budget::default(), manifest: Some(String::from(crate::PERMISSIONS)), user_dir: String::from("data://scripts-check") };
+    let mut ide = Ide::new(board::api(), cfg, Script::new("main.jfs", "print(\"lief\")\n"));
+    ide.runner.set_global("board", Arg::Object("board", 0));
+    let log = Rc::new(RefCell::new(Vec::new()));
+    ide.add_panel(Box::new(Probe(log.clone())));
+    let mut h = Board::new();
+    let user = ide.user;
+    // the user's first VM (Ide::new; it waits for Ausführen): told at the first tick
+    ide.tick(0, &mut h);
+    t.eq("first VM: told at the first tick", log.borrow().clone(), vec![(user, false)]);
+    // a VM a panel built by hand (the window "Skripte": runner.replace): told before it runs
+    ide.console.clear();
+    log.borrow_mut().clear();
+    ide.runner.replace(user, vec![Script::new("tools.jfs", "print(\"lief\")\n")]);
+    ide.tick(16, &mut h);
+    t.eq("replaced: told before it ran", log.borrow().clone(), vec![(user, false)]);
+    t.check("replaced: then it ran", ide.console.text().contains("lief"));
+    // Ausführen and a document: each told once
+    log.borrow_mut().clear();
+    ide.run_user();
+    let doc = ide.open_document(7, "Zeichnung.board", vec![Script::new("start.jfs", "print(1)\n")]);
+    ide.tick(32, &mut h);
+    t.eq("Ausführen and a document: each once", log.borrow().iter().map(|x| x.0).collect::<Vec<SetId>>(), vec![user, doc]);
+    t.check("nothing left to tell", ide.runner.take_built().is_empty());
 }
 
 // ---------------------------------------------------------------- the runner
@@ -288,8 +341,9 @@ fn rights(t: &mut T) {
     );
     t.eq("user_manifest: agent and sandbox lines go", user_manifest("agent.deny x\nsandbox\nrecent\nprint # c\nask url https \"why\"\n").lines().take(2).collect::<Vec<_>>(), vec!["print", "url https"]);
     // rule_for
-    let n = plat::policy::normalize(&format!("{}/a b#c.txt", tmp)).unwrap_or_default();
-    t.eq("rule_for: a path", rule_for("fs.write", &format!("{}/a b#c.txt", tmp)), Some(format!("fs.write {}", n.replace([' ', '#'], "?"))));
+    let n = plat::policy::normalize(&format!("{}/abc.txt", tmp)).unwrap_or_default();
+    t.eq("rule_for: a path", rule_for("fs.write", &format!("{}/abc.txt", tmp)), Some(format!("fs.write {}", n)));
+    t.eq("rule_for: no rule for a blank or # (they would match more)", rule_for("fs.write", &format!("{}/a b#c.txt", tmp)), None);
     t.eq("rule_for: a URL", rule_for("url", "HTTPS://example.org/x"), Some(String::from("url https")));
     t.eq("rule_for: print", rule_for("print", ""), Some(String::from("print")));
     t.eq("rule_for: a program by name", rule_for("process", "notepad"), Some(String::from("process notepad")));
@@ -384,6 +438,8 @@ const IDE_SOURCES: &[(&str, &str)] = &[
     ("catalogue.rs", include_str!("../../ide/catalogue.rs")),
 
     // ---- wave 2 (b): its sources here
+    ("scripts.rs", include_str!("../../ide/scripts.rs")),
+    ("trust.rs", include_str!("../../ide/trust.rs")),
 
 ];
 

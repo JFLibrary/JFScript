@@ -15,7 +15,7 @@ board.on("selection_changed", fn(s) {
 "##;
 
 /// the scripts of `cmd 800 + n` (and the menu "Beispiele"): (name, text)
-pub const SAMPLES: [(&str, &str); 6] = [
+pub const SAMPLES: [(&str, &str); 7] = [
     ("Erste Schritte", FIRST),
     (
         "Endlosschleife",
@@ -87,6 +87,24 @@ board.on("selection_changed", fn(s) {
     print("Auswahl ${count}: ${name}")
 })
 r.select()
+"##,
+    ),
+    (
+        "Werkzeuge",
+        r##"// Funktionen ohne Parameter führt das Fenster „Skripte“ aus, es hängt sie auch an
+// Schaltflächen und Tastenkürzel
+print("Werkzeuge geladen")
+let n = 0
+fn hallo() {
+    n += 1
+    print("Hallo ${n}")
+}
+fn zaehlen() {
+    print("Formen gezählt: ${board.count}")
+}
+fn mit_parameter(x) {
+    print(x)
+}
 "##,
     ),
 ];
