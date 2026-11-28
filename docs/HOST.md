@@ -583,20 +583,27 @@ texts stay as the host wrote them.
 ## The language of the messages (S3)
 
 JFScript's messages and the texts of its language services come in the app's language (G9.1,
-G9.2 of [RICHTUNG.md](RICHTUNG.md)): German, the language they were written in, and English; more
-languages are a column each in a table. Without a word from the host everything stays German,
-byte for byte as before, so existing hosts and their tests see no change.
+G9.2 of [RICHTUNG.md](RICHTUNG.md)): German, the language they were written in, English, and
+(S6) Spanish, Italian and French, the five UI languages of JFDiagrammer; more languages are a
+column each in a table. Without a word from the host everything stays German, byte for byte as
+before, so existing hosts and their tests see no change.
 
 ```rust
 // once at start and whenever the user switches (a JFLib app: its UI language)
-let code = script::set_language(&ui::i18n::language_code());   // "de", "en"; "fr" -> "en"
+let code = script::set_language(&ui::i18n::language_code());   // "de", "fr"; "fr-CH" -> "fr"; "nl" -> "en"
 assert_eq!(script::language(), code);
-script::languages();                                          // ["de", "en"]
+script::languages();                                          // ["de", "en", "es", "it", "fr"]
 ```
 
-* `script::set_language(code)` takes "de", "en" or a BCP 47 tag ("en-GB" takes "en"). A code the
-  table has no column for takes English, as JFLib's `ui::i18n::set_language_code` does for a UI
-  language its catalogue lacks; "" is German again. It gives the code it took.
+* `script::set_language(code)` takes "de", "en", "es", "it", "fr" or a BCP 47 tag ("en-GB" takes
+  "en", "fr-CH" takes "fr"). A code the table has no column for takes English, as JFLib's
+  `ui::i18n::set_language_code` does for a UI language its catalogue lacks; "" is German again.
+  It gives the code it took.
+* JFLib's `ui::i18n::language_code()` is the code of the app catalogue's current column, so the
+  app's catalogue decides: one with the five columns (JFDiagrammer) hands JFScript "es", "it" or
+  "fr"; one with only `de` and `en` hands it "en" for a French user, and its UI is English then
+  too; `Catalog::with_library_languages()` adds the library's languages (fr, es, it, nl, pl, ar,
+  he), and JFScript shows English for the ones it has no column for.
 * The setting holds for the whole process, as JFLib's UI language does: messages are made deep in
   the lexer, the parser, the checks, the VM and the library, where no host value reaches. It is an
   atomic, so threads may compile and run while it changes; each message takes the language of the
@@ -619,8 +626,17 @@ script::languages();                                          // ["de", "en"]
 * A caught message changes with the language: a script that wants to tell errors apart throws
   values of its own (`throw {code: 3}`) instead of comparing texts.
 * Placeholders in the table (`script/locales/messages.tsv`, the form of JFLib's `ui.tsv`): `{}` in
-  order, `{0}` `{1}` by position when a language needs another word order, `{name}` by name;
+  order, `{0}` `{1}` by position when a language needs another word order (the location
+  "vec Ereignis changed" of `Api::validate` is "evento {1} de {0}" in Spanish), `{name}` by name;
   `{{` and `}}` are braces. A language without its own cell for a text shows the English one.
+* The columns are `de`, `en`, `es`, `it`, `fr`, in the order of JFDiagrammer's `locales/ui.tsv`;
+  the terms follow it, the glossary in its FEATURES.md (3.17, decisions F8 and F13) and JFLib's
+  own texts, so a word that names a diagram's shape there ("Forma", "Forme") does not name an
+  overload's form here ("firma", "signature"). Quotes are each language's: „…“ in German, “…” in
+  English, «…» in Spanish and Italian, « … » in French, with a no-break space inside the
+  guillemets and before `:` `;` `?` `!` as JFLib's own French texts have it. Spanish and Italian
+  address the user with tú and tu, French with vous; buttons are infinitives in Spanish and
+  French and imperatives in Italian, as in JFDiagrammer's ribbon.
 
 The host's own descriptions are the host's to translate: JFScript never translates them (G9.2).
 A host that writes them in its UI language builds the `Api` with those texts and builds it again
@@ -640,7 +656,9 @@ its language (`ui::i18n::t(..)`). Names, types and signatures stay as written, s
 completion look the same in every language.
 
 The checks are the group `scriptmsg` of `scripttest`
-([`scriptmsgt.rs`](../scripttest/src/scriptmsgt.rs)): every key of the sources has a row with an
-English cell and the same placeholders, every row a key, a literal of `script/` that reads like
-German must be a message (see `script/msg.rs`), then messages, warnings and the services' texts in
-English, and the German ones unchanged after a switch.
+([`scriptmsgt.rs`](../scripttest/src/scriptmsgt.rs)): every key of the sources has a row with a
+cell in every language and the same placeholders, every row a key, a literal of `script/` that
+reads like German must be a message (see `script/msg.rs`), then messages, warnings and the
+services' texts in English, (S6) a syntax error, warnings, a run-time error with its trace,
+caught messages, hover texts and a message with its placeholders in another order in Spanish,
+Italian and French, and the German and English ones unchanged after the switches.

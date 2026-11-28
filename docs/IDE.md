@@ -433,14 +433,23 @@ English).
 
 ## Texts
 
-jfscript-ide's own texts are German and English in [`ide/locales/ide.tsv`](../ide/locales/ide.tsv),
-in the form of `script/locales/messages.tsv`; `t!` and `tf!` take the German text as the key.
+jfscript-ide's own texts are German, English, Spanish, Italian and French (S6, the five UI
+languages of JFDiagrammer) in [`ide/locales/ide.tsv`](../ide/locales/ide.tsv), in the form and
+with the columns of `script/locales/messages.tsv`; `t!` and `tf!` take the German text as the key.
 `texts::sync()` follows the UI language (`ui::i18n::language_code()`) and sets JFScript's
-messages with it (`script::set_language`); the Ide calls it every frame. The app's own texts and
-the descriptions of its object model are the app's (the demo: its `locales/ui.tsv`, the
+messages with it (`script::set_language`); the Ide calls it every frame. In JFLib 0.2.1
+`language_code()` is the code of the app catalogue's current column (lower case, without the
+region): an app whose catalogue has the five columns gets all five here; one with only `de` and
+`en` shows English to a French user, its own texts and these alike; the demo offers the library's
+languages (`Catalog::with_library_languages()`), so its UI can be French, and a language
+JFScript has no column for (Dutch) shows English. The terms and the quotes are those of
+[HOST.md](HOST.md#the-language-of-the-messages-s3). The app's own texts and the descriptions of
+its object model are the app's (the demo: its `locales/ui.tsv`, German and English, the
 description through `Api::map_docs`, rebuilt with `Runner::set_api` when the language changes).
-`idedemo --check` (group texts) checks both tables against their sources: every key a row with an
-English cell and the same placeholders, every row a key.
+`idedemo --check` (group texts) checks both tables against their sources: every key a row with a
+cell in every language and the same placeholders, every row a key; then the texts and JFScript's
+messages in English, Spanish, Italian and French after a switch of the UI language, and German
+again.
 
 ## The demo app
 

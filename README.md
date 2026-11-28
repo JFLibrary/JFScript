@@ -28,7 +28,7 @@ for n in config.args { print(greet(n)) }
 | [`ide/`](ide/lib.rs) | the crate `jfscript-ide`, used as `ide`: scripts in an app -- a runner with fuel per call and per frame, rights per script set (`plat::policy`), console, editor ([docs/IDE.md](docs/IDE.md)) |
 | [`idedemo/`](idedemo/src/main.rs) | the app that shows it: a drawing board whose shapes scripts automate |
 | [`docs/LANGUAGE.md`](docs/LANGUAGE.md) | the language, its standard library, the host interface, modules, the debugger |
-| [`docs/HOST.md`](docs/HOST.md) | how an app gives scripts its objects: properties, methods, operators, events, the description for the editor and the object catalogue, and the language of the messages (German or English) |
+| [`docs/HOST.md`](docs/HOST.md) | how an app gives scripts its objects: properties, methods, operators, events, the description for the editor and the object catalogue, and the language of the messages (German, English, Spanish, Italian or French) |
 | [`docs/RICHTUNG.md`](docs/RICHTUNG.md) | the direction (German): what JFScript is for and its stages |
 | [`tools/`](tools) | `linux_test.py` (the tests on Linux from Windows), `script_math_check.py` (the math against Python's decimal module, with `--java` against Java's StrictMath) |
 

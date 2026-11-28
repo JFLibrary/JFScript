@@ -12,8 +12,8 @@ and a run split into slices of any size gives the same result as one uninterrupt
 syntax and the editor helpers (`check`, `tokens`, `outline`) are in the crate comment.
 
 The messages are German, the language they were written in. (S3) A host may choose English
-instead, for all of them and for the texts of the editor helpers: `script::set_language("en")`
-once for the process (G9 of [RICHTUNG.md](RICHTUNG.md);
+(S6: or Spanish, Italian, French) instead, for all of them and for the texts of the editor
+helpers: `script::set_language("en")` once for the process (G9 of [RICHTUNG.md](RICHTUNG.md);
 [HOST.md](HOST.md#the-language-of-the-messages-s3) has the details). Keywords, names and the
 text of values stay the same in every language, so a script gives the same result under every
 host; only a caught message's text changes.
