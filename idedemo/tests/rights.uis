@@ -1,7 +1,9 @@
 # rights per script set (G5.1, G5.2): the user's script writes in three folders of $TEMP -- one the
 # app's PERMISSIONS allow, one with an ask line (JFLib's question: refused, then allowed), one they
 # do not name (refused); a document's script has no right of its own: its write is refused, the
-# bar asks, "Einmal erlauben" lets the next try through, "Ablehnen" keeps it out
+# bar asks and says what allowing grants and for how long, "Erlauben, solange das Dokument offen
+# ist" lets the next try through, "Ablehnen" keeps it out (the document's scripts are turned on
+# with cmd 811 here, past the trust bar: trust.uis)
 size 1200 760
 perm answer deny
 cmd 803
@@ -25,8 +27,9 @@ cmd 811
 wait 50
 expect text:"[Zeichnung.board] Dokument-Skript: 2 Formen" exists
 expect "Ein Skript möchte mehr, als es darf" exists
+expect "Einmal erlauben" missing
 shot build/idedemo/rights_question.png
-click "Einmal erlauben"
+click "Erlauben, solange das Dokument offen ist"
 expect "Ein Skript möchte mehr, als es darf" missing
 cmd 812
 wait 50

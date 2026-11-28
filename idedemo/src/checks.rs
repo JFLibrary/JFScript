@@ -17,6 +17,9 @@
 //            English cell and the same placeholders, every row a key), the demo's catalogue
 //            against its texts, the English texts, German again
 //   board    the document format (load, save, again), the description (Api::validate)
+//   trust, bindings, questions   wave 2 (b): checks/trust_scripts.rs
+
+mod trust_scripts;
 
 use alloc::format;
 use alloc::string::String;
@@ -58,7 +61,7 @@ pub fn run() -> i32 {
     let groups: [(&'static str, fn(&mut T)); 4] = [("runner", runner), ("rights", rights), ("texts", texts), ("board", board_doc)];
     let only = plat::arg_value("--only");
     let (mut failed, mut total) = (0, 0);
-    for (name, f) in groups {
+    for (name, f) in groups.into_iter().chain(trust_scripts::GROUPS) {
         if only.as_deref().is_some_and(|o| o != name) {
             continue;
         }
@@ -285,8 +288,9 @@ fn rights(t: &mut T) {
     );
     t.eq("user_manifest: agent and sandbox lines go", user_manifest("agent.deny x\nsandbox\nrecent\nprint # c\nask url https \"why\"\n").lines().take(2).collect::<Vec<_>>(), vec!["print", "url https"]);
     // rule_for
-    let n = plat::policy::normalize(&format!("{}/a b#c.txt", tmp)).unwrap_or_default();
-    t.eq("rule_for: a path", rule_for("fs.write", &format!("{}/a b#c.txt", tmp)), Some(format!("fs.write {}", n.replace([' ', '#'], "?"))));
+    let n = plat::policy::normalize(&format!("{}/abc.txt", tmp)).unwrap_or_default();
+    t.eq("rule_for: a path", rule_for("fs.write", &format!("{}/abc.txt", tmp)), Some(format!("fs.write {}", n)));
+    t.eq("rule_for: no rule for a blank or # (they would match more)", rule_for("fs.write", &format!("{}/a b#c.txt", tmp)), None);
     t.eq("rule_for: a URL", rule_for("url", "HTTPS://example.org/x"), Some(String::from("url https")));
     t.eq("rule_for: print", rule_for("print", ""), Some(String::from("print")));
     t.eq("rule_for: a program by name", rule_for("process", "notepad"), Some(String::from("process notepad")));
@@ -379,6 +383,8 @@ const IDE_SOURCES: &[(&str, &str)] = &[
     // ---- wave 2 (a): its sources here
 
     // ---- wave 2 (b): its sources here
+    ("scripts.rs", include_str!("../../ide/scripts.rs")),
+    ("trust.rs", include_str!("../../ide/trust.rs")),
 
 ];
 

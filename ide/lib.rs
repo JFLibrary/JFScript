@@ -47,6 +47,8 @@ pub mod runner;
 // ---- wave 2 (a): the debugger view and the object catalogue (docs/IDE.md "Wave 2"); its modules here
 
 // ---- wave 2 (b): the window "Skripte" and the trust bar (docs/IDE.md "Wave 2"); its modules here
+pub mod scripts;
+pub mod trust;
 
 
 use alloc::boxed::Box;
@@ -141,6 +143,7 @@ fn standard_panels() -> Vec<Box<dyn Panel>> {
     // ---- wave 2 (a): the debugger, the object catalogue
 
     // ---- wave 2 (b): the window "Skripte" with the trust bar
+    p.push(Box::new(scripts::ScriptsPanel::new()));
 
     p
 }

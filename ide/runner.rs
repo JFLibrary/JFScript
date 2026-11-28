@@ -887,7 +887,7 @@ impl Runner {
                 continue;
             }
             match rule_for(d.kind, &target) {
-                None => out.push(Line { set: id, kind: LineKind::Info, text: tf!("Zugriff verweigert: {} {} (lässt sich nicht einzeln erlauben)", d.kind, target) }),
+                None => out.push(Line { set: id, kind: LineKind::Info, text: tf!("Zugriff verweigert: {} {} – {}", d.kind, target, crate::rights::why_not(d.kind, &target)) }),
                 Some(rule) => match self.sets[i].frame.decided(&rule) {
                     None => ask.push((d.kind, target, rule)),
                     Some(true) => out.push(Line { set: id, kind: LineKind::Info, text: tf!("Zugriff verweigert: {} {} – die Rechte der App erlauben es nicht", d.kind, target) }),

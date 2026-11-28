@@ -1,0 +1,89 @@
+# the window "Skripte" (G8.2): the user's scripts (the scripts folder; a test run keeps it in
+# memory, mem://scripts) and the document's, each with its state; a function run, bound to the
+# tool bar and to a shortcut; the user's set turned off and on; a script run from the window; a
+# document's function bound while the document is open, its button disabled while its scripts
+# are off, gone when the document goes
+size 1200 760
+cmd 806
+cmd 816 1
+cmd 800
+# (the window reads the folder again at most once a second, when it is drawn)
+wait 1100
+click "Skripte"
+expect listitem:"main.jfs – nicht geladen" exists
+click listitem:"tools.jfs – nicht geladen"
+expect listitem:"hallo()" exists
+expect listitem:"zaehlen()" exists
+expect listitem:"mit_parameter()" missing
+click listitem:"hallo()"
+click "Funktion ausführen"
+wait 50
+expect text:"Werkzeuge geladen" exists
+expect text:"Hallo 1" exists
+expect listitem:"tools.jfs – bereit" exists
+expect text:"Skript: bereit" exists
+# on the tool bar
+click "In der Symbolleiste"
+expect "In der Symbolleiste" checked
+click "hallo"
+wait 50
+expect text:"Hallo 2" exists
+# on a shortcut
+click combo:"Kein Tastenkürzel"
+click "Strg+Umschalt+1"
+expect combo:"Strg+Umschalt+1" exists
+key ctrl+shift+1
+wait 50
+expect text:"Hallo 3" exists
+shot build/idedemo/scripts_window.png
+# off: nothing of the set runs; on again
+click "Eingeschaltet"
+expect text:"Skripte des Anwenders: ausgeschaltet" exists
+expect listitem:"tools.jfs – aus" exists
+expect text:"Skript: aus" exists
+click "Eingeschaltet"
+expect listitem:"tools.jfs – bereit" exists
+# another function takes the shortcut over
+click listitem:"zaehlen()"
+expect combo:"Kein Tastenkürzel" exists
+click combo:"Kein Tastenkürzel"
+click "Strg+Umschalt+1"
+key ctrl+shift+1
+wait 50
+expect text:"Formen gezählt: 0" exists
+click listitem:"hallo()"
+expect combo:"Kein Tastenkürzel" exists
+expect "In der Symbolleiste" checked
+# the editor's script run from the window; the button makes tools.jfs the set again
+click listitem:"main.jfs – nicht geladen"
+click "Skript ausführen"
+wait 50
+expect listitem:"main.jfs – bereit" exists
+expect listitem:"tools.jfs – nicht geladen" exists
+click "hallo"
+wait 50
+expect listitem:"tools.jfs – bereit" exists
+# the document's scripts: a function bound while it is open
+cmd 810
+click "Einmal ausführen"
+wait 50
+expect "Ein Skript möchte mehr, als es darf" exists
+click "Erlauben, solange das Dokument offen ist"
+click listitem:"Zeichnung.board: start.jfs – bereit"
+expect text:"Nicht vertraut: diesmal eingeschaltet" exists
+expect listitem:"save_note()" exists
+click listitem:"save_note()"
+click "In der Symbolleiste"
+click "save_note"
+wait 50
+expect text:"[Zeichnung.board] geschrieben: doc.txt" exists
+# its scripts off: its button is disabled
+click "Eingeschaltet"
+expect text:"Zeichnung.board: ausgeschaltet" exists
+expect "save_note" disabled
+expect "hallo" enabled
+# the document anew: its binding is gone, the user's stays
+cmd 810
+expect "save_note" missing
+expect "hallo" exists
+expect_nowarn

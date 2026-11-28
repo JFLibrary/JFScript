@@ -2,7 +2,6 @@ de	en
 # idedemo's texts (JFLib's ui::i18n catalogue): the German text first, then English.  The texts of
 # jfscript-ide are in ide/locales/ide.tsv.  idedemo --check (group texts) checks every text here.
 JFScript-Werkzeuge	JFScript tools
-Dieses Dokument enthält Skripte; sie sind aus.	This document contains scripts; they are off.
 nichts	nothing
 Formen:	Shapes:
 Auswahl:	Selection:
@@ -69,3 +68,4 @@ Lange Rechnung	Long computation
 Dateien	Files
 Zeitgeber und await	Timers and await
 Ereignisse	Events
+Werkzeuge	Tools

@@ -7,26 +7,33 @@
 //                                    over the console
 //   idedemo --scripts DIR            the user's scripts folder (default: data://scripts, the app's
 //                                    data folder); its main.jfs is the editor's script
+//   idedemo --ide-config DIR         where jfscript-ide keeps the trust store and the bindings of
+//                                    the window "Skripte" (default: config://)
 //   idedemo --check                  the self-checks of jfscript-ide and the demo (checks.rs) before
 //                                    the window: exit code = failures
-//   idedemo --script tests/x.uis     a test script (cargo jflib test -p idedemo)
+//   idedemo --script tests/x.uis     a test script (cargo jflib test -p idedemo); a test run never
+//                                    reaches the real folders: without --scripts / --ide-config
+//                                    they are mem://scripts and mem://ide (in memory, empty)
 //
 // The object model (board.rs): `board` with its shapes (x, y, w, h, text, color), add / remove /
 // select / find / clear, the event selection_changed; files.* for the rights.  The user's script
 // runs in the user's set (the app's PERMISSIONS as its bound); a document (.board, the format in
-// board.rs) carries scripts of its own, off when it is opened (G5.2): wave 2 brings the bar that
-// allows them, until then `cmd 811` does.
+// board.rs) carries scripts of its own, off when it is opened (G5.2): the trust bar of
+// jfscript-ide asks ("Einmal ausführen", "Diesem Dokument vertrauen"), the window "Skripte" lists
+// them; `cmd 811` turns them on without the bar (tests).
 //
 // Commands for test scripts (App::command; the menu has the samples too):
 //   cmd 800 + N    sample N (samples.rs: 0 first steps, 1 endless loop, 2 long computation,
-//                  3 files, 4 timers and await, 5 events) into the editor
-//   cmd 810        the sample document (two shapes, a script that writes a file)
-//   cmd 811        the document's scripts on (what wave 2's "Einmal ausführen" does)
+//                  3 files, 4 timers and await, 5 events, 6 tools: functions for the window
+//                  "Skripte") into the editor
+//   cmd 810 [1]    the sample document (two shapes, a script that writes a file); 1: the same
+//                  with one line of its script changed (another hash: the trust bar asks again)
+//   cmd 811        the document's scripts on without the trust bar (what "Einmal ausführen" does)
 //   cmd 812        call the document's save_note() again (after an answer to its question)
 //   cmd 813 L      the UI language: 1 English, 0 German
 //   cmd 814 N      select shape N (0: none), as a click on the board does
 //   cmd 815        add a shape from the app ("Form hinzufügen")
-//   cmd 816        save the editor's script as main.jfs in the scripts folder
+//   cmd 816 [1]    save the editor's script as main.jfs in the scripts folder (1: as tools.jfs)
 #![no_std]
 #![no_main]
 #![deny(unsafe_code)]
@@ -91,11 +98,27 @@ fn catalog() -> Catalog {
     Catalog::from_tsv(include_str!("../locales/ui.tsv")).with_library_languages()
 }
 
-/// the user's scripts folder: --scripts DIR, else the app's data folder
+/// a test script's run (--script): it never reaches the real folders
+fn testing() -> bool {
+    plat::arg_value("--script").is_some()
+}
+
+/// the user's scripts folder: --scripts DIR, else the app's data folder (a test run: in memory)
 fn scripts_dir() -> String {
     match plat::arg_value("--scripts") {
         Some(d) => d.replace('\\', "/"),
+        None if testing() => String::from("mem://scripts"),
         None => format!("{}/scripts", plat::vfs::app_dir(plat::vfs::APP_DATA).unwrap_or_default().replace('\\', "/")),
+    }
+}
+
+/// where jfscript-ide keeps its trust store and bindings: --ide-config DIR, else config:// (a
+/// test run: in memory)
+fn ide_config_dir() -> String {
+    match plat::arg_value("--ide-config") {
+        Some(d) => d.replace('\\', "/"),
+        None if testing() => String::from("mem://ide"),
+        None => String::from("config://"),
     }
 }
 
@@ -135,10 +158,8 @@ impl Demo {
                 self.board = b;
                 self.ide.close_document(old);
                 self.ide.open_document(self.board.doc, name, self.board.scripts.clone());
-                self.note = tr("Dieses Dokument enthält Skripte; sie sind aus.");
-                if self.board.scripts.is_empty() {
-                    self.note.clear();
-                }
+                // (that its scripts are off, the trust bar of jfscript-ide says)
+                self.note.clear();
             }
             Err(e) => self.note = e,
         }
@@ -232,7 +253,7 @@ impl Demo {
         }
         ui.next_flags(ST_NOFOCUS);
         if ui.button(ID_SAVE, &tr("Speichern")) & EV_ACT != 0 {
-            self.save_script();
+            self.save_script("main.jfs");
         }
         ui.box_end();
     }
@@ -249,11 +270,11 @@ impl Demo {
         }
     }
 
-    fn save_script(&mut self) {
+    fn save_script(&mut self, name: &str) {
         let dir = self.ide.config().user_dir.clone();
         plat::mkdir(&dir);
-        let ok = plat::write_file(&format!("{}/main.jfs", dir), self.ide.editor.text().as_bytes());
-        self.ide.console.note(&if ok { format!("{} {}/main.jfs", tr("Gespeichert:"), dir) } else { format!("{} {}/main.jfs", tr("Nicht gespeichert:"), dir) });
+        let ok = plat::write_file(&format!("{}/{}", dir, name), self.ide.editor.text().as_bytes());
+        self.ide.console.note(&if ok { format!("{} {}/{}", tr("Gespeichert:"), dir, name) } else { format!("{} {}/{}", tr("Nicht gespeichert:"), dir, name) });
     }
 }
 
@@ -316,6 +337,7 @@ impl App for Demo {
                 self.sample = (id - CMD_SAMPLE) as i32;
                 self.load_sample(self.sample as usize);
             }
+            CMD_DOC if arg == 1 => self.open_document("Zeichnung.board", &samples::DOCUMENT.replace("Dokument-Skript:", "Dokument-Skript, geändert:")),
             CMD_DOC => self.open_document("Zeichnung.board", samples::DOCUMENT),
             CMD_DOC_ON => {
                 if let Some(set) = self.ide.document_set(self.board.doc) {
@@ -339,7 +361,7 @@ impl App for Demo {
                 self.events();
             }
             CMD_ADD => self.add_shape(),
-            CMD_SAVE => self.save_script(),
+            CMD_SAVE => self.save_script(if arg == 1 { "tools.jfs" } else { "main.jfs" }),
             _ => return false,
         }
         ui.repass();
@@ -350,6 +372,7 @@ impl App for Demo {
 fn idedemo() -> i32 {
     i18n::set_catalog(catalog());
     *CATALOG.lock() = Some(Box::leak(Box::new(catalog())));
+    ide::trust::set_config_dir(&ide_config_dir());
     if plat::args().iter().any(|a| a == "--check") {
         return checks::run();
     }

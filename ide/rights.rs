@@ -9,12 +9,31 @@
 //   Frame::document(name)      a document's scripts: no right at all; what they reach is their
 //                              own document through the object model.  A refusal becomes a
 //                              question (Question); "allow" adds that one rule (rule_for) to the
-//                              frame, "refuse" keeps it out, both until the set goes
+//                              frame, "refuse" keeps it out, both until the set goes (the
+//                              document is closed)
 //   frame.run(f) -> (r, refusals)   f inside on_behalf, and the refusals plat recorded for this
 //                              frame meanwhile (plat::policy::denials, by the frame's name)
 //   frame.grant(rule) / refuse(rule) / decided(rule)   a question's answer
-//   rule_for(kind, target)     the one rule that allows a refusal: "fs.write C:/x/a.txt",
-//                              "url https", "print" ..
+//   rule_for(kind, target)     the one rule that allows a refusal and nothing more: "fs.write
+//                              C:/x/a.txt", "net.connect 10.0.0.2:80", "url https", "print" ..;
+//                              None when no rule of plat is that narrow (why_not says why)
+//   grants(rule)               what allowing a rule grants, in words, for the question's bar:
+//                              "every address with https:, not only this one", "exactly the file
+//                              C:/x/a.txt (read and write)" -- the bar never grants more than it
+//                              says
+//   protect(path)              a folder no question may open to a document's script (the user's
+//                              scripts folder; the app's own folders are always so)
+//
+// The rule a question adds must not reach more than the question shows.  plat's patterns have no
+// escape: blanks split a line into patterns, # and " start a comment or a reason, * and ? match
+// other characters, $ starts a variable -- a path or a program's name with any of them (or a
+// control character) gets no rule.  plat's url rules are per scheme: "url https" opens every
+// https address, so the bar says so (grants).  A name to resolve (net.connect without a port)
+// gets none: a name rule would also open port 53 to every address.  print, secrets, fs.user,
+// input.global .. are rights without a target in plat: the bar says what all of it is.  The
+// app's own folders (its settings, data, cache and logs; the IDE's trust store and bindings
+// live there) and the user's scripts folder (scripts that run with the app's rights) are never
+// offered to a document's script: it could change what runs with more rights later.
 //
 // What plat::policy (JFLib 0.2.1, policy.rs decide()) does inside on_behalf: a check must pass
 // every plugin scope of the thread first, then the app's rules.  A scope that lacks the right
@@ -48,6 +67,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use plat::policy::{self, Denial, PluginRights};
+use rt::sync::SpinLock;
 
 use crate::runner::SetId;
 
@@ -229,25 +249,137 @@ pub fn user_manifest(app: &str) -> String {
     out
 }
 
-/// the one rule that allows a refused access (a Denial's kind and target), None when there is
-/// none to give one at a time
+/// the one rule that allows a refused access (a Denial's kind and target) and nothing more, None
+/// when no rule is that narrow (see the module comment; why_not says why)
 pub fn rule_for(kind: &str, target: &str) -> Option<String> {
-    // a path as a pattern: plat splits a line at blanks and takes # and " as the start of a comment
-    // or reason, ? matches one character inside a segment
-    let pattern = |p: &str| -> Option<String> {
-        let n = policy::normalize(p)?;
-        Some(n.chars().map(|c| if c.is_whitespace() || c == '#' || c == '"' { '?' } else { c }).collect())
+    single(kind, target).ok()
+}
+
+/// why a refused access gets no rule (rule_for is None), in the UI language; "" when it gets one
+pub fn why_not(kind: &str, target: &str) -> &'static str {
+    single(kind, target).err().unwrap_or("")
+}
+
+// what plat's manifest lines read as more than the character itself: blanks split a line into
+// patterns, # and " start a comment or a reason, * and ? match other characters, $ a variable
+fn special(s: &str) -> bool {
+    s.chars().any(|c| c.is_whitespace() || c.is_control() || matches!(c, '*' | '?' | '$' | '#' | '"'))
+}
+
+// "1.2.3.4:80" or "[::1]:80" (an address and a port, as plat writes a SocketAddr): a net rule of
+// exactly that address and port
+fn exact_addr(t: &str) -> bool {
+    let Some((host, port)) = t.rsplit_once(':') else { return false };
+    if port.is_empty() || port.len() > 5 || !port.bytes().all(|c| c.is_ascii_digit()) || port.parse::<u32>().map_or(true, |p| p > 65535) {
+        return false;
+    }
+    match host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+        Some(v6) => v6.contains(':') && v6.bytes().all(|c| c.is_ascii_hexdigit() || c == b':' || c == b'.'),
+        None => {
+            let parts: Vec<&str> = host.split('.').collect();
+            parts.len() == 4 && parts.iter().all(|p| !p.is_empty() && p.len() <= 3 && p.bytes().all(|c| c.is_ascii_digit()) && p.parse::<u32>().is_ok_and(|n| n <= 255))
+        }
+    }
+}
+
+// the rule or why there is none
+fn single(kind: &str, target: &str) -> Result<String, &'static str> {
+    // a path as a pattern of exactly that path
+    let path = |p: &str| -> Result<String, &'static str> {
+        let n = policy::normalize(p).ok_or(t!("lässt sich nicht einzeln erlauben: kein gültiger Pfad"))?;
+        if special(&n) {
+            return Err(t!("lässt sich nicht einzeln erlauben: der Pfad enthält ein Zeichen, das in den Regeln mehr als sich selbst bedeutet (Leerzeichen, * ? $ # \")"));
+        }
+        Ok(n)
     };
     match kind {
-        "fs.read" | "fs.write" => pattern(target).map(|p| format!("{} {}", kind, p)),
+        "fs.read" | "fs.write" => {
+            let n = path(target)?;
+            if protected(&n) {
+                return Err(t!("lässt sich nicht erlauben: der Ordner gehört der App (ihre Einstellungen, Daten und die Skripte des Anwenders)"));
+            }
+            Ok(format!("{} {}", kind, n))
+        }
         "url" => {
             let scheme = target.split(':').next().unwrap_or("").to_ascii_lowercase();
-            (scheme.len() >= 2 && scheme.bytes().all(|c| c.is_ascii_alphanumeric() || b"+-.".contains(&c))).then(|| format!("url {}", scheme))
+            let b = scheme.as_bytes();
+            if target.contains(':') && b.len() >= 2 && b[0].is_ascii_alphabetic() && b.iter().all(|c| c.is_ascii_alphanumeric() || b"+-.".contains(c)) {
+                Ok(format!("url {}", scheme))
+            } else {
+                Err(t!("lässt sich nicht einzeln erlauben: keine Adresse mit einem Schema"))
+            }
         }
-        "process" if !target.contains(['/', '\\']) && !target.is_empty() && !target.contains(char::is_whitespace) => Some(format!("process {}", target)),
-        "process" | "plugins" => pattern(target).map(|p| format!("{} {}", kind, p)),
-        "net.connect" | "net.listen" if !target.is_empty() && !target.contains(char::is_whitespace) => Some(format!("{} {}", kind, target)),
-        "print" | "secrets" | "autostart" | "audio.output" | "input.global" | "screen.capture" | "location" | "sensors" | "fs.user" => Some(String::from(kind)),
-        _ => None,
+        "process" if !target.contains(['/', '\\']) => {
+            if target.is_empty() || special(target) {
+                Err(t!("lässt sich nicht einzeln erlauben: der Name enthält ein Zeichen, das in den Regeln mehr als sich selbst bedeutet (Leerzeichen, * ? $ # \")"))
+            } else {
+                Ok(format!("process {}", target))
+            }
+        }
+        "process" | "plugins" => path(target).map(|p| format!("{} {}", kind, p)),
+        "net.connect" | "net.listen" if exact_addr(target) => Ok(format!("{} {}", kind, target)),
+        "net.connect" if !target.contains(':') => Err(t!("lässt sich nicht einzeln erlauben: eine Regel für einen Namen öffnete auch Port 53 zu jeder Adresse")),
+        "net.connect" | "net.listen" => Err(t!("lässt sich nicht einzeln erlauben: keine einzelne Adresse mit Port")),
+        "print" | "secrets" | "autostart" | "audio.output" | "input.global" | "screen.capture" | "location" | "sensors" | "fs.user" => Ok(String::from(kind)),
+        _ => Err(t!("lässt sich nicht einzeln erlauben")),
     }
+}
+
+/// what allowing a rule (of rule_for) grants, in the UI language, for the question's bar
+pub fn grants(rule: &str) -> String {
+    let (kind, arg) = rule.split_once(' ').unwrap_or((rule, ""));
+    match kind {
+        "fs.read" => tf!("genau die Datei {} (lesen)", arg),
+        "fs.write" => tf!("genau die Datei {} (lesen und schreiben)", arg),
+        "url" => tf!("jede Adresse mit {}:, nicht nur diese", arg),
+        "process" if !arg.contains('/') => tf!("jedes Programm namens {}, wo das System es findet", arg),
+        "process" => tf!("genau das Programm {}", arg),
+        "plugins" => tf!("genau die Bibliothek {}", arg),
+        "net.connect" => tf!("Verbindungen zu genau {}", arg),
+        "net.listen" => tf!("Verbindungen annehmen auf genau {}", arg),
+        "print" => String::from(t!("das Drucken, so oft das Skript will")),
+        "secrets" => String::from(t!("alle Passwörter und Schlüssel der App im System, nicht nur diesen")),
+        "autostart" => String::from(t!("den Start der App mit der Anmeldung")),
+        "audio.output" => String::from(t!("die Ausgabe von Tönen")),
+        "input.global" => String::from(t!("alle globalen Tastenkürzel, nicht nur dieses")),
+        "screen.capture" => String::from(t!("Bilder des ganzen Bildschirms")),
+        "location" => String::from(t!("den Standort des Geräts")),
+        "sensors" => String::from(t!("die Bewegungssensoren des Geräts")),
+        "fs.user" => String::from(t!("alle Dateien, die du der App gegeben hast, nicht nur diese")),
+        _ => String::from(rule),
+    }
+}
+
+// ---- the folders no question opens
+
+// folders added by protect(): normalised, in plat's form (Windows without case)
+static PROTECTED: SpinLock<Vec<String>> = SpinLock::new(Vec::new());
+
+// plat's form of a normalised path for comparing: Windows compares without case
+fn fold(s: &str) -> String {
+    if cfg!(windows) { s.chars().flat_map(char::to_lowercase).collect() } else { String::from(s) }
+}
+
+/// a folder (with everything below it) no question opens to a document's script: the user's
+/// scripts folder (a name with a scheme counts by its OS path; one without, mem://, has none
+/// that plat's rules could reach).  The app's own folders are always protected
+pub fn protect(path: &str) {
+    let os = if path.contains("://") { plat::vfs::os_path(path) } else { Some(String::from(path)) };
+    let Some(n) = os.as_deref().and_then(policy::normalize) else { return };
+    let f = fold(&n);
+    let mut p = PROTECTED.lock();
+    if !p.contains(&f) {
+        p.push(f);
+    }
+}
+
+/// whether a normalised path is inside a protected folder (protect, the app's own folders)
+pub fn protected(path: &str) -> bool {
+    let p = fold(path);
+    let under = |dir: &str| {
+        let d = dir.trim_end_matches('/');
+        p == d || p.strip_prefix(d).is_some_and(|r| r.starts_with('/'))
+    };
+    let app = [plat::vfs::APP_CONFIG, plat::vfs::APP_DATA, plat::vfs::APP_CACHE, plat::vfs::APP_LOG];
+    app.iter().filter_map(|k| plat::vfs::app_dir(*k)).filter_map(|d| policy::normalize(&d)).any(|d| under(&fold(&d))) || PROTECTED.lock().iter().any(|d| under(d))
 }
