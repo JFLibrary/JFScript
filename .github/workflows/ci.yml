@@ -1,5 +1,6 @@
 # Does JFScript build on JFLib's four targets, with the rust-version it names and with the newest
-# stable Rust, and do the runner's cases and the self-checks pass on Windows and Linux?
+# stable Rust, and do the runner's cases, the self-checks and (S4) the tools' checks and window
+# scripts pass on Windows and Linux?
 name: CI
 
 on:
@@ -41,6 +42,10 @@ jobs:
           rustc --version
       - name: The language
         run: cargo check --locked -p jfscript --target ${{ matrix.target }}
+      # (S4) the tools for scripts in an app and their demo: on every target, the browser and
+      # Android too
+      - name: The tools
+        run: cargo check --locked -p jfscript-ide -p idedemo --target ${{ matrix.target }}
       - name: The programs
         if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'x86_64-pc-windows-msvc'
         run: cargo check --locked --workspace --target ${{ matrix.target }}
@@ -72,3 +77,13 @@ jobs:
         run: ../target/${{ matrix.target }}/debug/jfs --selftest tests/cases
       - name: The self-checks
         run: target/${{ matrix.target }}/debug/scripttest --check
+      # (S4) jfscript-ide: idedemo's self-checks and window scripts, headless (each script's first
+      # line "#!args .." adds arguments, as cargo jflib test does)
+      - name: The tools' checks and window scripts
+        working-directory: idedemo
+        run: |
+          for s in tests/*.uis; do
+            args=$(head -n 1 "$s" | sed -n 's/^#!args//p')
+            echo "== $s"
+            ../target/${{ matrix.target }}/debug/idedemo $args --script "$s" || exit 1
+          done

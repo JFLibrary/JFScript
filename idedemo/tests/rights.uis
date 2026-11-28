@@ -1,0 +1,48 @@
+# rights per script set (G5.1, G5.2): the user's script writes in three folders of $TEMP -- one the
+# app's PERMISSIONS allow, one with an ask line (JFLib's question: refused, then allowed), one they
+# do not name (refused); a document's script has no right of its own: its write is refused, the
+# bar asks, "Einmal erlauben" lets the next try through, "Ablehnen" keeps it out
+size 1200 760
+perm answer deny
+cmd 803
+click "Ausführen"
+wait 50
+expect text:"idedemo-ok: geschrieben" exists
+expect text:"idedemo-ask: verweigert" exists
+expect text:"idedemo-no: verweigert" exists
+perm expect fs.write $TEMP/idedemo-ask/** deny
+perm reset
+perm answer once
+click "Ausführen"
+wait 50
+expect text:"idedemo-ask: geschrieben" exists
+perm expect fs.write $TEMP/idedemo-ask/** once
+# the document's scripts: off when it opens
+cmd 810
+expect text:"Dokument: Zeichnung.board (aus)" exists
+expect text:"Formen: 2" exists
+cmd 811
+wait 50
+expect text:"[Zeichnung.board] Dokument-Skript: 2 Formen" exists
+expect "Ein Skript möchte mehr, als es darf" exists
+shot build/idedemo/rights_question.png
+click "Einmal erlauben"
+expect "Ein Skript möchte mehr, als es darf" missing
+cmd 812
+wait 50
+expect text:"[Zeichnung.board] geschrieben: doc.txt" exists
+# its listener of the board's event, in its own set
+cmd 814 1
+wait 32
+expect text:"[Zeichnung.board] Auswahl im Dokument: Dokument" exists
+# the document again (a new set): refused this time, and not asked again
+cmd 810
+cmd 811
+wait 50
+expect "Ein Skript möchte mehr, als es darf" exists
+click "Ablehnen"
+expect "Ein Skript möchte mehr, als es darf" missing
+cmd 812
+wait 50
+expect "Ein Skript möchte mehr, als es darf" missing
+expect_nowarn

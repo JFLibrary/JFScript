@@ -1,0 +1,14 @@
+# idedemo/PACKAGE: the demo's identity (JFLib's docs/PACKAGING.md)
+display=JFScript-Werkzeuge
+version=0.0.0
+publisher=JFLib
+summary=Zeigt die Werkzeuge für JFScript in einer App
+description=Eine Zeichenfläche, deren Formen Skripte bewegen: Editor, Konsole, Ausführen und Stopp, Rechte je Skript.
+generic=Skript-Demo
+categories=Development;
+app_id=org.jflib.idedemo
+homepage=https://github.com/JFLibrary/JFScript
+license=MIT OR Apache-2.0
+default_win=winui
+default_linux=winui
+styles=winui

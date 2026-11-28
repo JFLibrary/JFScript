@@ -1,0 +1,27 @@
+# the console: an expression shows its value, a statement's names stay for the next lines, the
+# object model answers (a shape made from the console), errors name what is wrong
+size 1200 760
+focus #1048609
+type "1 + 2\n"
+wait 32
+expect text:"= 3" exists
+type "let a = 5\n"
+type "a * 2\n"
+wait 32
+expect text:"= 10" exists
+type "\"x\" + \"y\"\n"
+wait 32
+expect text:"= \"xy\"" exists
+type "board.add(\"rect\", 10, 10, 50, 30, \"K\")\n"
+wait 32
+expect text:"= rect(1, \"K\")" exists
+expect text:"Formen: 1" exists
+expect text:"Zuletzt geändert von: Skripte des Anwenders" exists
+type "prnt(1)\n"
+wait 32
+expect text:"Fehler: Unbekannter Name prnt – meinst du print?" exists
+type "[1, 2].map(fn(x) { return x * 3 })\n"
+wait 32
+expect text:"= [3, 6]" exists
+shot build/idedemo/console.png
+expect_nowarn

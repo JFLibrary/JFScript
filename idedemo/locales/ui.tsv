@@ -1,0 +1,71 @@
+de	en
+# idedemo's texts (JFLib's ui::i18n catalogue): the German text first, then English.  The texts of
+# jfscript-ide are in ide/locales/ide.tsv.  idedemo --check (group texts) checks every text here.
+JFScript-Werkzeuge	JFScript tools
+Dieses Dokument enthält Skripte; sie sind aus.	This document contains scripts; they are off.
+nichts	nothing
+Formen:	Shapes:
+Auswahl:	Selection:
+die App	the app
+Zuletzt geändert von:	Last changed by:
+Dokument:	Document:
+Form hinzufügen	Add shape
+Beispiel:	Sample:
+Speichern	Save
+Form	Shape
+Gespeichert:	Saved:
+Nicht gespeichert:	Not saved:
+Die Skripte des Dokuments laufen (einmal erlaubt).	The document's scripts run (allowed once).
+Das ist kein Dokument dieser App	This is no document of this app
+Fehler in Zeile	Error in line
+Diese Form gibt es nicht mehr:	This shape is gone:
+ein Text fehlt	a text is missing
+Die Datei lässt sich nicht lesen (sie fehlt, oder das Skript darf es nicht):	The file cannot be read (it is missing, or the script may not):
+Die Datei lässt sich nicht schreiben (das Skript darf es nicht):	The file cannot be written (the script may not):
+ist nur lesbar	is read-only
+eine Zahl erwartet	a number expected
+ein Text erwartet	a text expected
+eine Farbe wie "#4a90d9" erwartet	a colour like "#4a90d9" expected
+kind ist "rect" oder "ellipse"	kind is "rect" or "ellipse"
+x und y sind Zahlen	x and y are numbers
+eine Form oder nil erwartet	a shape or nil expected
+dx und dy sind Zahlen	dx and dy are numbers
+weg	gone
+# the description of the object model (board.rs api())
+Eine Zeichenfläche mit Formen, die Skripte bewegen.	A drawing board with shapes that scripts move.
+Die Zeichenfläche des offenen Dokuments.	The board of the open document.
+Dateien lesen und schreiben, soweit die Rechte des Skripts reichen.	Read and write files, as far as the script's rights go.
+Der Ordner für vorläufige Dateien.	The folder for temporary files.
+Der Text einer Datei.	The text of a file.
+Schreibt eine Datei.	Writes a file.
+Legt einen Ordner an.	Makes a folder.
+Löscht eine Datei.	Deletes a file.
+Die Zeichenfläche.	The drawing board.
+Die Formen, die unterste zuerst.	The shapes, the lowest first.
+Die gewählte Form.	The selected shape.
+Die Zahl der Formen.	The number of shapes.
+Eine neue Form: kind ist "rect" oder "ellipse".	A new shape: kind is "rect" or "ellipse".
+Nimmt eine Form weg.	Removes a shape.
+Wählt eine Form (nil: keine).	Selects a shape (nil: none).
+Die erste Form mit diesem Text.	The first shape with this text.
+Nimmt alle Formen weg.	Removes every shape.
+Die Auswahl hat sich geändert; der Handler bekommt die gewählte Form.	The selection changed; the handler gets the selected shape.
+Eine Form auf der Fläche.	A shape on the board.
+Die Nummer der Form.	The shape's number.
+"rect" oder "ellipse".	"rect" or "ellipse".
+Links, in Punkten.	Left, in points.
+Oben, in Punkten.	Top, in points.
+Die Breite.	The width.
+Die Höhe.	The height.
+Der Text in der Form.	The text in the shape.
+Die Farbe als "#rrggbb".	The colour as "#rrggbb".
+Nimmt die Form weg.	Removes the shape.
+Wählt die Form.	Selects the shape.
+Verschiebt die Form.	Moves the shape.
+# the samples (samples.rs)
+Erste Schritte	First steps
+Endlosschleife	Endless loop
+Lange Rechnung	Long computation
+Dateien	Files
+Zeitgeber und await	Timers and await
+Ereignisse	Events

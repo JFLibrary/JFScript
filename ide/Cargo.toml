@@ -1,0 +1,26 @@
+[package]
+name = "jfscript-ide"
+description = "The tools for JFScript in a JFLib app: a runner with fuel per call and per frame, rights per script set, console, editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# code says `ide::Ide`, `ide::Runner`, as it says `script::Vm`
+[lib]
+name = "ide"
+path = "lib.rs"
+test = false
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+script.workspace = true
+ui.workspace = true
+plat.workspace = true
+rt.workspace = true
+crypto.workspace = true

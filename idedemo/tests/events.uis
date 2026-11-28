@@ -1,0 +1,20 @@
+# events and timers as invocations: a handler of selection_changed runs for every change (a click
+# in the list), timer.every and timer.sleep with await on the app's clock
+size 1200 760
+cmd 805
+click "Ausführen"
+wait 50
+expect text:"Auswahl 1: eins" exists
+click listitem:"2 rect „zwei“ (30, 100)"
+wait 32
+expect text:"Auswahl 2: zwei" exists
+cmd 804
+click "Ausführen"
+wait 50
+expect text:"warte" exists
+expect text:"Skript: wartet" exists
+wait 400
+expect text:"drei Ticks" exists
+expect text:"250 ms später" exists
+expect text:"Skript: bereit" exists
+expect_nowarn

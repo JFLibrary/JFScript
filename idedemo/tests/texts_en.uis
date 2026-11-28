@@ -1,0 +1,33 @@
+#!args --lang en
+# the texts in English (the UI language): jfscript-ide's own (ide/locales/ide.tsv), JFScript's
+# messages (script::set_language), the demo's; then German after a switch at run time
+size 1200 760
+wait 32
+expect "Run" exists
+expect "Stop" exists
+expect "Add shape" exists
+expect text:"Script: ready" exists
+focus #1048609
+type "prnt(1)\n"
+wait 32
+expect text:"Error: Unknown name prnt – did you mean print?" exists
+cmd 801
+click "Run"
+wait 48
+expect text:"Script: running" exists
+click "Stop"
+expect text:"Script: off" exists
+expect text:"The user's scripts: stopped" exists
+shot build/idedemo/texts_en.png
+cmd 813 0
+wait 16
+expect "Ausführen" exists
+expect text:"Skript: aus" exists
+focus #1048609
+type "prnt(1)\n"
+wait 32
+expect text:"Fehler: Unbekannter Name prnt – meinst du print?" exists
+cmd 813 1
+wait 16
+expect "Run" exists
+expect_nowarn

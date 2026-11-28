@@ -1,9 +1,10 @@
 # JFScript: a small scripting language for programs written with JFLib (https://jflib.org): its
-# compiler and VM (script/, the crate jfscript), the runner jfs (jfs/) and the self-checks
-# (scripttest/).  JFLib comes from crates.io.
+# compiler and VM (script/, the crate jfscript), the runner jfs (jfs/), the self-checks
+# (scripttest/), (S4) the tools for scripts in an app (ide/, the crate jfscript-ide) and the app
+# that shows them (idedemo/).  JFLib comes from crates.io.
 [workspace]
 resolver = "3"
-members = ["script", "jfs", "scripttest"]
+members = ["script", "jfs", "scripttest", "ide", "idedemo"]
 default-members = ["jfs"]
 
 [workspace.package]
@@ -22,7 +23,12 @@ agent_core = { package = "jflib-agent-core", version = ">=0.1.0, <0.3" }
 plat = { package = "jflib-plat", version = ">=0.1.0, <0.3" }
 base = { package = "jflib-base", version = ">=0.1.0, <0.3" }
 jflib-build = ">=0.1.0, <0.3"
+# (S4) the widgets of jfscript-ide, the hash of a document's scripts and the demo app's style
+ui = { package = "jflib-ui", version = ">=0.1.0, <0.3" }
+crypto = { package = "jflib-crypto", version = ">=0.1.0, <0.3" }
+style = { package = "jflib-style-winui", version = ">=0.1.0, <0.3" }
 script = { package = "jfscript", path = "script" }
+ide = { package = "jfscript-ide", path = "ide" }
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = [

@@ -3,11 +3,12 @@
 
     python tools/linux_test.py
 
-`cargo jflib test -p jfs` and `cargo jflib test -p scripttest` run the programs of the machine they
+`cargo jflib test -p jfs`, `-p scripttest` and `-p idedemo` run the programs of the machine they
 run on.  On Windows this script builds the Linux programs (cargo build --target
-x86_64-unknown-linux-gnu, linked by rust-lld) and runs both tests as `cargo jflib test` does, in the
-package's folder, through the WSL distribution JFLIB_WSL_DISTRO (default Ubuntu-24.04).  On Linux:
-`cargo jflib test -p jfs`, the same for scripttest.
+x86_64-unknown-linux-gnu, linked by rust-lld) and runs their tests as `cargo jflib test` does, in the
+package's folder, through the WSL distribution JFLIB_WSL_DISTRO (default Ubuntu-24.04): the runner's
+cases, the self-checks, and (S4) jfscript-ide's checks and window scripts (idedemo, headless).  On
+Linux: `cargo jflib test -p jfs`, the same for scripttest and idedemo.
 """
 import os
 import shlex
@@ -30,12 +31,12 @@ def wsl_path(p):
 
 def main():
     if os.name != "nt":
-        sys.exit("linux_test.py runs on Windows; on Linux: cargo jflib test -p jfs (and -p scripttest)")
+        sys.exit("linux_test.py runs on Windows; on Linux: cargo jflib test -p jfs (and -p scripttest, -p idedemo)")
     r = subprocess.run(["cargo", "build", "--workspace", "--target", TRIPLE, *CROSS], cwd=ROOT)
     if r.returncode:
         sys.exit(r.returncode)
     failed = total = 0
-    for pkg in ["jfs", "scripttest"]:
+    for pkg in ["jfs", "scripttest", "idedemo"]:
         exe = wsl_path(ROOT / "target" / TRIPLE / "debug" / pkg)
         for s in sorted((ROOT / pkg / "tests").glob("*.uis")):
             total += 1

@@ -1,0 +1,75 @@
+de	en
+# jfscript-ide's texts (ide/texts.rs, docs/IDE.md): the German text is the key, then English; {} placeholders
+# in order.  idedemo --check (group texts) checks that every key of t! and tf! has a row and every row a key.
+
+# the tool bar and the states (lib.rs)
+Skripte des Anwenders	The user's scripts
+{} läuft	{} is running
+aus	off
+lässt sich nicht übersetzen	does not compile
+bereit	ready
+läuft	running
+wartet	waiting
+angehalten	paused
+Ausführen	Run
+Stopp	Stop
+Skript: {}	Script: {}
+Bild {}: {} von {} Brennstoff	Frame {}: {} of {} fuel
+
+# the questions (ask.rs)
+eine Datei lesen	read a file
+eine Datei schreiben	write a file
+eine Adresse öffnen	open an address
+ein Programm starten	start a program
+eine Verbindung aufbauen	open a connection
+auf Verbindungen warten	wait for connections
+drucken	print
+Passwörter lesen	read passwords
+etwas außerhalb des Dokuments tun	do something outside the document
+Ein Skript von „{}“ möchte {}.	A script of “{}” wants to {}.
+Ein Skript von „{}“ möchte {}: {}	A script of “{}” wants to {}: {}
+Ein Skript möchte mehr, als es darf	A script wants more than it may
+Einmal erlauben	Allow once
+Ablehnen	Refuse
+
+# the console and the editor (console.rs, editor.rs)
+Es gibt keine Skripte, in denen die Zeile laufen könnte	There are no scripts the line could run in
+Skript ersetzen	Replace script
+Formatieren	Format
+
+# timers and modules (host.rs)
+Zeitgeber des Skripts: Funktionen später ausführen, warten.	The script's timers: run functions later, wait.
+Ruft f einmal nach ms Millisekunden auf; gibt die Nummer des Zeitgebers.	Calls f once after ms milliseconds; gives the timer's number.
+Ruft f alle ms Millisekunden auf (mindestens 10); gibt die Nummer des Zeitgebers.	Calls f every ms milliseconds (at least 10); gives the timer's number.
+Hält einen Zeitgeber an; false, wenn es ihn nicht mehr gibt.	Stops a timer; false when it is gone already.
+Ein Promise, das nach ms Millisekunden erfüllt ist: await timer.sleep(500).	A promise fulfilled after ms milliseconds: await timer.sleep(500).
+{}: die Nummer muss eine Zahl sein	{}: the number must be a number
+{}: ms muss eine Zahl ab 0 sein	{}: ms must be a number from 0
+{}: zu viele Zeitgeber (mehr als {})	{}: too many timers (more than {})
+{}: f muss eine Funktion sein, nicht {}	{}: f must be a function, not {}
+die Datei ist kein UTF-8	the file is not UTF-8
+die Datei gibt es nicht, oder sie darf nicht gelesen werden	the file does not exist, or it may not be read
+das Dokument hat kein Skript dieses Namens	the document has no script of that name
+
+# the runner (runner.rs)
+{}: angehalten	{}: stopped
+Diese Skripte gibt es nicht	These scripts do not exist
+Die Skripte lassen sich nicht übersetzen	The scripts do not compile
+Zu viele Aufrufe warten	Too many calls are waiting
+Zu viele Aufrufe warten: das Ereignis {} geht verloren	Too many calls are waiting: the event {} is lost
+Diese Skripte sind aus	These scripts are off
+Konsole {}	Console {}
+{}: das Skript rechnete zu lange und wurde beendet – die App läuft weiter	{}: the script computed too long and was ended – the app goes on
+Zugriff wartet auf deine Antwort: {} {}	Access waits for your answer: {} {}
+Zugriff verweigert: {} {}	Access refused: {} {}
+Zugriff verweigert: {} {} (lässt sich nicht einzeln erlauben)	Access refused: {} {} (cannot be allowed on its own)
+Zugriff verweigert: {} {} – die Rechte der App erlauben es nicht	Access refused: {} {} – the app's permissions do not allow it
+Zugriff verweigert, bis du ihn erlaubst: {} {}	Access refused until you allow it: {} {}
+Fehler	Error
+Erlaubt für {}: {} – das Skript kann es noch einmal versuchen	Allowed for {}: {} – the script can try again
+Lässt sich nicht erlauben: {} ({})	Cannot be allowed: {} ({})
+Abgelehnt für {}: {}	Refused for {}: {}
+
+# ---- wave 2 (a): the debugger view and the object catalogue (debugger.rs, catalogue.rs)
+
+# ---- wave 2 (b): the window "Skripte" and the trust bar (scripts.rs, trust.rs)

@@ -1,0 +1,18 @@
+# the runner's fuel per frame (G5.5): a long computation (sample 2, about a million steps) runs
+# over several frames, each frame at most its budget of 400 000; the tool bar shows the last
+# frame's fuel.  The app answers in between.
+size 1200 760
+cmd 802
+click "Ausführen"
+wait 16
+expect text:"Skript: läuft" exists
+expect text:"Bild 1: 400000 von 400000 Brennstoff" exists
+wait 16
+expect text:"Bild 2: 400000 von 400000 Brennstoff" exists
+expect text:"Skript: läuft" exists
+click "Form hinzufügen"
+expect text:"Formen: 1" exists
+wait 100
+expect text:"fertig: 19999900000" exists
+expect text:"Skript: bereit" exists
+expect_nowarn

@@ -1,0 +1,24 @@
+# a runaway script (sample 1, an endless loop) ends with a message once its call has used its
+# fuel (10 000 000 steps, 25 frames of 400 000); meanwhile the window answers (a shape added, the
+# list shows it).  Stopp ends a script at once.
+size 1200 760
+cmd 801
+click "Ausführen"
+wait 48
+expect text:"Skript: läuft" exists
+expect text:"los" exists
+click "Form hinzufügen"
+expect text:"Formen: 1" exists
+expect listitem:"1 rect „Form 1“ (20, 260)" exists
+wait 600
+expect text:"Skripte des Anwenders: das Skript rechnete zu lange und wurde beendet – die App läuft weiter" exists
+expect text:"Skript: bereit" exists
+# again, ended by Stopp
+click "Ausführen"
+wait 48
+expect text:"Skript: läuft" exists
+click "Stopp"
+expect text:"Skript: aus" exists
+expect text:"Skripte des Anwenders: angehalten" exists
+shot build/idedemo/runaway.png
+expect_nowarn

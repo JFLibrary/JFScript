@@ -1,0 +1,6 @@
+#!args --check
+# idedemo --check: the self-checks of jfscript-ide and the demo (src/checks.rs) before the window --
+# the runner (frame budget, runaway calls, events, timers, await, the console, stop, replace), the
+# rights (the user's frame from PERMISSIONS, a document's frame and its questions), the texts
+# (both tables against their sources, English, German again) and the document format.  The exit
+# code is the number of failures; the script itself is ignored.

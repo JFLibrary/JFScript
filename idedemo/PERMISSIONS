@@ -1,0 +1,9 @@
+# idedemo: what the demo of jfscript-ide may do (JFLib's docs/PERMISSIONS.md).  The app reads and
+# writes its documents and the user's scripts folder where the user says (the command line:
+# --scripts DIR, a document); its own data folder (data://scripts) is always allowed.
+fs.user
+# What scripts may do through files.* (board.rs): the user's scripts within these rules (an ask
+# line asks with JFLib's dialog), a document's only what the user allowed after a question
+# (jfscript-ide), and never more than these rules.  The tests use $TEMP/idedemo-* folders.
+fs.write $TEMP/idedemo-ok/**
+ask fs.write $TEMP/idedemo-ask/** "Ein Skript möchte hier eine Datei schreiben"
