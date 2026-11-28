@@ -104,6 +104,11 @@
 //                                local to it
 //   fuel per stretch             (S3) Limits::fuel holds for each stretch of an invocation
 //                                between two waits in await; call_fuel() counts on over them
+//   (S4) whose scripts           Vm::set_origin(tag): the host's tag of the script set a VM
+//                                runs for (one VM per set); Cx::origin() in every call the host
+//                                gets from that VM (natives, properties, methods, operators,
+//                                listen, load, listeners, woken invocations), Vm::origin() in
+//                                Host::to_str (docs/HOST.md "Whose call")
 //
 // Files: Diagnostic::file, Error::file and TraceLine::file name the file of a position (the
 // name given to parse / compile_named / compile_with, or a module's path).

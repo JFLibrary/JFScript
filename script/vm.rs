@@ -56,6 +56,11 @@
 //   vm.wake() / waiting() / ready() / cancel_waiting(p)    continue the next one whose promise
 //   vm.is_waiting(p)                                       settled (then run()), count, drop;
 //                                                          p is a waiting one's promise
+//   (S4) whose scripts (docs/HOST.md "Whose call"):
+//   vm.set_origin(tag) / vm.origin() / cx.origin()         the host's tag of the script set the
+//                                                          VM runs for (one VM per set): every
+//                                                          call the host gets from the VM reads
+//                                                          it; the VM never looks at it
 //
 // Fuel is virtual CPU time: one unit per instruction, more for instructions that copy (string
 // and list concatenation, literals, iterating a map), plus what natives charge.  run(host,
@@ -666,6 +671,8 @@ pub struct Vm {
     listeners: Vec<Listener>,
     /// (S3) promises and the invocations that wait in await (task.rs)
     pub(crate) tasks: Tasks,
+    /// (S4) the host's tag of whose scripts the VM runs (set_origin, Cx::origin); 0 until set
+    origin: u64,
 }
 
 const WRITE_CAP: usize = 4 << 20; // bytes of one value text (shared nodes print once per use)
@@ -736,7 +743,27 @@ impl Vm {
             dropped: Vec::new(),
             listeners: Vec::new(),
             tasks: Tasks::default(),
+            origin: 0,
         }
+    }
+
+    // ---- (S4) whose scripts: the origin
+
+    /// (S4, G5.1 of docs/RICHTUNG.md) tag the VM with the host's name for whose scripts it runs
+    /// -- a script set's id, the frame of rights its slices run in.  Every call the host gets
+    /// from this VM reads it: natives, properties, methods, operators, Host::listen and
+    /// Host::load through Cx::origin, the listeners of emit and the invocations wake continues
+    /// as well (they run in this VM), Host::to_str through Vm::origin.  The VM itself never
+    /// looks at it: fuel, results and output are the same with any tag.  A clone keeps it; set
+    /// it once after Vm::new (a later change holds for every call from then on, waiting
+    /// invocations included)
+    pub fn set_origin(&mut self, origin: u64) {
+        self.origin = origin;
+    }
+
+    /// (S4) the tag of set_origin (0 until set)
+    pub fn origin(&self) -> u64 {
+        self.origin
     }
 
     // ---- invocations
@@ -3550,6 +3577,12 @@ impl Cx<'_> {
         }
         let Position { file, line, col } = self.vm.position();
         self.vm.warnings.push(Warning { file, line, col, msg: String::from(msg) });
+    }
+
+    /// (S4) on whose behalf this call runs: the VM's tag of Vm::set_origin (0 until set) --
+    /// the script set whose frame of rights the host applies (docs/HOST.md "Whose call")
+    pub fn origin(&self) -> u64 {
+        self.vm.origin
     }
 
     /// add text to the print output

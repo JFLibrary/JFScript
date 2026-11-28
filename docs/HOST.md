@@ -271,6 +271,58 @@ while let Some(p) = vm.wake() {                              // p: the promise D
   then has the type `str` in the language services. `promise` is a name of the language, not of
   a host's type.
 
+## Whose call: the origin (S4)
+
+(S4, G5.1 of [RICHTUNG.md](RICHTUNG.md)) An app runs scripts of different trust: the user's own,
+those that came in a document, later extensions. Each runs in a frame of rights of its own, so
+the host must know, in every call it gets, on whose behalf the call runs. The unit is a **script
+set** -- the user's scripts, or the scripts of one document -- and each set has **one VM of its
+own**; the host tags the VM, and every call from it reads the tag:
+
+```rust
+let mut vm = Vm::new(&program, limits);
+vm.set_origin(set_id);                       // the host's own number for the set; 0 until set
+
+fn call(&mut self, cx: &mut Cx, name: &str, args: &[Value]) -> Result<Value, Fail> {
+    let set = cx.origin();                   // whose script called
+    match name {
+        "doc.export" if !self.may_write(set) => Err(cx.error("Nicht erlaubt")),
+        ..
+    }
+}
+fn to_str(&self, vm: &Vm, obj: Object) -> Option<String> { .. vm.origin() .. }
+```
+
+* Every call the host gets from the VM carries it: natives, properties (`get`, `set`), methods,
+  operators, `Host::listen`, `Host::load` for an import (`cx.origin()`), `Host::to_str`
+  (`vm.origin()`). That covers the calls that run later as well, because they run in the same
+  VM: listeners a script registered earlier (`vm.emit`, `cx.emit`, or `call_value` of
+  `vm.listeners`), callbacks of a native (`cx.call`), the scripts of `add_script` (a console
+  line), an invocation `vm.wake` continues after `await`, and the native that made a promise
+  (`cx.promise()`): the host keeps the origin with the promise's id and settles it in the VM it
+  came from.
+* Why one VM per set and a tag on the VM (and not a tag per invocation): a set's scripts share
+  their globals, listeners and promises, so whatever runs in a VM runs for its set; two sets never
+  share a value. A listener of the user's scripts on a shape and one of a document's on the same
+  shape are two listeners in two VMs; the host fires the event in each, and each runs in its own
+  frame. A tag per invocation would have to follow every callback, listener and wake by hand, and
+  could be forgotten in one of them; the tag on the VM cannot.
+* The VM never looks at the tag: fuel, results and output are the same with any tag, and the
+  instruction loop is unchanged (`scripttest --bench vm`). A clone keeps it (`set_origin` on the
+  clone gives it its own). Set it once after `Vm::new`; a later change holds for every call
+  from then on, waiting invocations included.
+* `Host::drop` gets no tag: it is the collector's report, not a call on a script's behalf. Drops
+  arrive inside a run, `emit` or a native of the VM that held the object (or through
+  `take_dropped`), so a host that runs the VMs knows which one it is; with several VMs, a drop
+  means "this VM holds the object no longer", not "nobody does".
+* The rights themselves are the app's ([`plat::policy`](https://jflib.org), through
+  `on_behalf`), not the VM's: the script crate stays `no_std` and knows nothing of them. The crate
+  `jfscript-ide` ([IDE.md](IDE.md)) runs each set's slices inside `on_behalf` with that set's
+  rights and tags its VM with the set's id; a host that runs scripts itself does the same.
+
+The checks are the group `scriptorigin` of `scripttest`
+([`scriptorigint.rs`](../scripttest/src/scriptorigint.rs)).
+
 ## Descriptions
 
 A host describes its object model as data (`script::Api`, [`api.rs`](../script/api.rs)). The
