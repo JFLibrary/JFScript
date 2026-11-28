@@ -31,6 +31,8 @@ eine einzelne App es in ihre Richtung ausbaut. Bis alle Grundfragen entschieden 
 
 | S4 | Wo und womit S4 gebaut wird | **An einer Demo-App im Repository von JFScript** (wie `editortest` den Editor zeigt); JFDiagrammer nimmt `jfscript-ide` mit S6 zusammen mit seinem Objektmodell (die Reihenfolge von G8.2 ändert sich: JFDiagrammer bleibt die erste echte App, aber erst mit S6). **`jfscript-ide` kommt mit JFLib 0.2.1 aus** (G8.1): fehlt ein allgemeines Widget, setzt der Crate es aus vorhandenen zusammen, und was nach `lib/ui` gehört, wird für das nächste Release von JFLib notiert. | 2026-11-28 |
 
+| S6 | Wie S6 in JFDiagrammer kommt | S6 kommt vor S5 (der Nutzer). **Parallel zu den Wellen von JFDiagrammer** auf eigenem Zweig ab `origin/main`, der vor dem Ende den neuesten Stand selbst einmischt; nach `origin/main` nach Zustimmung, der Zweig von JFDiagrammer nimmt es beim nächsten Abgleich. **Die Skripte eines Dokuments als eigener Teil im `.vsdx`-Paket** (wie das VBA-Projekt in `.vsdm`); JFDiagrammer behält ihn beim Speichern, ob Visio ihn behält, prüft `visio_check`. **Zuerst der Kern des Objektmodells:** Dokument, Seiten, Shapes mit ihren ShapeSheet-Zellen (Formel und Wert), Auswahl, Verbinden und Kleben, Shapes aus Schablonen ablegen, die Ereignisse aus RX-10 (Auswahl, Zelle geändert, Shape neu und gelöscht, Seite, Dokument gespeichert), dazu die Messung gegen das Ziel aus G6 (10 000 Shapes mit einer Eigenschaft unter 0,5 s). **Spanisch, Italienisch und Französisch** kommen zu den Meldungen von JFScript und den Texten von `jfscript-ide` dazu, wie die fünf Sprachen von JFDiagrammer. | 2026-11-28 |
+
 Alle Grundfragen sind entschieden.
 
 ## Warum jetzt
