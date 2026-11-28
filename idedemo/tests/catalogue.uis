@@ -1,0 +1,38 @@
+# the object catalogue (G8.3, docs/IDE.md "The debugger and the catalogue"): the demo's
+# description as a tree (the global names with the runner's timer, the types), a type opened, an
+# entry's description below the tree; the search field filters (in the descriptions too); in
+# English the description and the catalogue's own texts follow, the filter finds the English
+# words
+size 1200 760
+click "Objektkatalog"
+expect listitem:"Globale Namen" exists
+expect listitem:"board: board" exists
+expect listitem:"timer" exists
+expect listitem:"shape" exists
+dblclick listitem:"shape"
+expect listitem:"color: str" exists
+click listitem:"color: str"
+expect text:"Die Farbe als \"#rrggbb\"." exists
+focus #1049089
+type "breite"
+expect listitem:"w: number" exists
+expect listitem:"board: board" missing
+click listitem:"w: number"
+expect text:"Die Breite." exists
+shot build/idedemo/catalogue.png
+cmd 813 1
+wait 32
+expect "Object catalogue" exists
+expect text:"Nothing matches the search." exists
+focus #1049089
+key ctrl+a
+type "width"
+expect listitem:"Types" exists
+expect listitem:"w: number" exists
+click listitem:"w: number"
+expect text:"The width." exists
+expect text:"Property" exists
+cmd 813 0
+wait 32
+expect "Objektkatalog" exists
+expect_nowarn

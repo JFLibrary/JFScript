@@ -1,0 +1,72 @@
+# the debugger (docs/IDE.md "The debugger and the catalogue"): a breakpoint (F9 at the caret) in
+# the listener of the board's event (sample 5) stops its own invocation; the debugger's tab comes
+# to the front and shows where (the call, the variables), the window answers while the script is
+# paused, Prozedurschritt (F10), Fortsetzen (F5); a click in the list stops it again: a watch
+# expression, the variables' tree opened, the breakpoint in its list and taken out.  Then
+# Anhalten stops an endless loop (sample 1) and Stopp (Shift+F5) ends it.
+size 1200 760
+cmd 805
+focus #1048576
+key ctrl+home
+key down
+key down
+key down
+key down
+key down
+key down
+key down
+key f9
+click "Objektkatalog"
+click "Ausführen"
+wait 50
+expect "Debugger" selected
+expect text:"Skripte des Anwenders hält in main.jfs, Zeile 8 (Haltepunkt)" exists
+expect text:"Skript: angehalten" exists
+expect listitem:"Funktion ohne Namen (main.jfs:8)" exists
+expect listitem:"s = <shape 1>" exists
+# the window answers while the script is paused
+click "Form hinzufügen"
+expect text:"Formen: 3" exists
+key f10
+wait 32
+expect text:"Skripte des Anwenders hält in main.jfs, Zeile 9 (Schritt)" exists
+expect listitem:"name = \"eins\"" exists
+shot build/idedemo/debugger.png
+key f5
+wait 32
+expect text:"Auswahl 1: eins" exists
+expect text:"Skript: bereit" exists
+# the listener again: a watch expression, the globals
+click listitem:"2 rect „zwei“ (30, 100)"
+wait 32
+expect text:"Skripte des Anwenders hält in main.jfs, Zeile 8 (Haltepunkt)" exists
+click "Überwachen"
+focus #1048848
+type "count * 10\n"
+expect listitem:"count * 10 = 20" exists
+click "Variablen"
+dblclick listitem:"Global (2)"
+expect listitem:"count = 2" exists
+expect listitem:"r = <shape 1>" exists
+# the breakpoint's list: how often it stopped; taken out, the listener runs to its end
+click "Haltepunkte"
+click listitem:"main.jfs:8 (2×)"
+click "Haltepunkt entfernen"
+expect text:"Noch kein Haltepunkt." exists
+key f5
+wait 32
+expect text:"Auswahl 2: zwei" exists
+# Anhalten while an endless loop runs, then Stopp
+cmd 801
+key f5
+wait 48
+expect text:"Skript: läuft" exists
+click "Anhalten"
+wait 32
+expect text:"Skripte des Anwenders hält in main.jfs, Zeile 4 (Anhalten)" exists
+expect text:"Skript: angehalten" exists
+key shift+f5
+wait 16
+expect text:"Skript: aus" exists
+expect text:"Skripte des Anwenders: angehalten" exists
+expect_nowarn

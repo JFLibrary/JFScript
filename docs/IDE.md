@@ -176,8 +176,8 @@ an input line in a set's context (`Console::set`, the user's set by default), as
   stays for the next lines and for the set's own scripts;
 * each line is an invocation of the set with its fuel, in its frame, after what is queued; it may
   `await`. Tab completes with the language services and the app's description, Up / Down the
-  history. A VM takes at most 255 scripts and modules, so after about 250 lines a set must run
-  anew (`Ausführen`).
+  history. Every line is a further script of the set's VM: 65 535 of them, apart from its
+  modules ([below](#the-debugger-and-the-catalogue)).
 
 ## The editor
 
@@ -186,6 +186,110 @@ signature help with `ls::Context::new(runner.api())`, so they know the app's obj
 `timer` -- the diagnostics of `ls::check` after each change, folding, F12 / Ctrl+click (definition),
 Shift+Alt+F (`script::fmt`); a run-time error of the user's script is shown at its place until the
 next change. `Editor::gutter` turns on the breakpoints' column for wave 2.
+
+## The debugger and the catalogue
+
+Wave 2 (a), in [`debugger.rs`](../ide/debugger.rs) and [`catalogue.rs`](../ide/catalogue.rs): two
+panels of `standard_panels()`, so every app that shows `panels_pane` has the tabs "Debugger" and
+"Objektkatalog"; the debugger's buttons sit in `Ide::toolbar` after Ausführen and Stopp, its keys
+work through `Ide::frame_begin`.
+
+**Breakpoints.** A click left of a line number, or F9 at the caret's line (while the editor has
+the keyboard), sets one or takes it out; Ctrl+Shift+F9, or "Bedingung …" in the list, opens a
+small flyout under the tool bar for a condition: a jfs expression (`n == 3`), checked with
+`script::debug::check_expr` before it is taken. The debugger keeps the breakpoints by file name and
+line and puts them into the user's set: `set_built` gives each new VM (Ausführen) the whole list,
+and every frame and every tick the VM gets what changed -- only the breakpoints the debugger placed
+itself, so it never takes out one an app set. The editor's gutter shows those of its file; when the
+text changes they move with their lines (CodeDoc follows the edits, the debugger takes the lines
+back every frame, a condition stays with its breakpoint; two that come onto one line become
+one). Listeners and timers run as invocations of their own through `call_value`, so they stop at
+breakpoints as the main code does. Breakpoints hold for the user's scripts: a document's scripts
+are not in the editor (Anhalten does not reach them either; a pause of theirs would still show its
+calls and variables).
+
+**A pause.** When the runner holds a set in `Status::Paused`, the debugger's tab comes to the front,
+the editor marks the line (`CodeDoc::set_exec_line`) and scrolls there in the next frame
+(`ui.code_reveal`, without the keyboard focus). The panel says where and why ("Skripte des
+Anwenders hält in main.jfs, Zeile 8 (Haltepunkt)"; a condition that failed with its message), lists
+the calls, innermost first (a click chooses one: its line in the editor, its variables), and shows
+three tabs below:
+
+* **Variablen**: a tree of the chosen call's locals ("Lokal"), the variables its closure captured
+  ("Erfasst") and its file's globals ("Global"), each `name = value` (as inside a list, at most 80
+  characters) with its type; lists, maps and host value types open through `vm.children` (8
+  levels, 200 children of a value with a row "… N weitere", 400 rows at most).
+* **Überwachen**: expressions, each read with `vm.eval` in the chosen call -- read only (no calls
+  but `len`, `str`, `type`, `int`, `float`; fuel, output and the script stay as they were). Their
+  values are made once per pause and call, so a view drawn again and again does not fill the VM's
+  heap with what the expressions allocate.
+* **Haltepunkte**: the list with the conditions and how often each stopped in this run;
+  "Bedingung …", one taken out, all taken out.
+
+**Steps.** Fortsetzen (F5; without a pause F5 is Ausführen), Anhalten (Ctrl+F9: the user's set
+stops at its next statement, of what runs now or of its next invocation), Einzelschritt (F11),
+Prozedurschritt (F10), Ausführen bis Rücksprung (Shift+F11), Stopp (Shift+F5: the paused set, else
+the user's, ends what it runs). A step is `vm.step(..)` and `Runner::resume(set)`; the next tick
+goes on. The VM's rules hold ([script/debug.rs](../script/debug.rs)): Over and Out step over what
+a call does, a step that leaves the invocation's outermost function ends with the invocation. The
+keys are taken only when they have something to do (F10 and F11 only while paused, Ctrl+F9 while
+the user's set runs or waits), so an app's own keys stay its own otherwise.
+
+**The app goes on.** A paused set holds (no slices, its timers wait, its events queue), the other
+sets share the frame's fuel, and the window answers: the checks run a document's endless loop on
+while the user's set is paused; `debugger.uis` adds a shape meanwhile.
+
+**F2** in the editor opens a small flyout over it with the name at the caret selected: "Umbenennen"
+(or Enter) renames it at every place of the script (`ls::rename`, one undo step), a name that
+does not fit, a keyword or a place without a declared name says why. It takes the ids `+ 0x10 ..
++ 0x13` of the editor, between the code editor's and the console's. `Editor::rename(at, to)` does
+the same without the UI.
+
+**The object catalogue** shows `ide.runner.api().catalogue()` as a tree: "Globale Namen"
+(functions, values, namespaces with their members, the runner's `timer` too) and "Typen" (each
+with its properties, methods, events and operators), each row with its declaration and its kind;
+the chosen entry's declaration and description stand below the tree. The search field keeps the
+entries whose name, declaration or description holds the text (case does not matter), open, with
+what they belong to. Its texts are the description's: when the app gives the runner a description
+in the new UI language (`Runner::set_api`, as the demo does), the tree follows; the kinds' words
+are JFScript's (`EntryKind::word`). The rows are made again only when the description, the
+language, the filter or what is open changed.
+
+**The console's lines.** An expression runs as `let __konsole = (line)` (`runner::CONSOLE_VAR`): a
+later script's `let` of a name the scripts before it declared assigns that variable, so all lines
+share one global and only the last value stays alive. Each line is still a further script of the
+VM, since what it declares (its functions, closures, listeners) lives on; the VM now counts its
+further scripts apart from its modules -- 65 535 of them (`MAX_SCRIPTS` in
+[script/module.rs](../script/module.rs)) besides the 255 modules --, so a console no longer stops
+after 250 lines, and its lines take no room from the imports. Fuel and speed of the VM are the same
+(`scripttest --bench vm`).
+
+**The API.** `debugger::Debugger` (`toggle`, `set_condition`, `remove`, `clear`, `breakpoints`,
+`hits`, `follow_editor`, `op`, `paused`, `frames`, `select_frame`, `frame`, `var_rows`, `vars`,
+`add_watch`, `remove_watch`, `watches`, `watch_values`), `Op`, `Bp`, `VarRow`, `var_rows`,
+`frame_text`, `key_of_path`, `ROWS_MAX`, `CHILDREN_MAX`, `DEPTH_MAX`, `WATCHES_MAX`;
+`catalogue::Catalogue` (`rows`, `query`, `tree`), `CatRow`, `catalogue_rows`; `Editor::rename`;
+`runner::CONSOLE_VAR`.
+
+**Ids.** The debugger's view: `+ 1` its tabs, `+ 0x10 .. + 0x12` the watch field and its buttons,
+`+ 0x20 .. + 0x22` the buttons under the breakpoints; its tool bar: `+ 0 .. + 4` the five buttons,
+`+ 0x30 .. + 0x33` the condition's flyout. The catalogue's view: `+ 1` the search field. The lists
+and trees (calls, variables, watch, breakpoints, the catalogue) take hashed ids in the panel's
+scope (`ui.id_push(id)`), since their rows take id + 1 + row. In the demo: the editor `#1048576`,
+the watch field `#1048848`, the search field `#1049089`.
+
+**The checks.** `idedemo --check`, groups debugger (breakpoints into each new VM, in a listener,
+in a timer, with a condition, moving with the text; every step kind; Anhalten while another set
+goes on; Stopp; the call stack; the variables' tree with a list's, a map's and a nested value's
+children; watch expressions in the chosen call, read only; the rename), catalogue (the tree, the
+members with their kinds, the filter, English, a new description) and console (400 lines in one
+set); the window scripts [`debugger.uis`](../idedemo/tests/debugger.uis) (a listener's breakpoint
+by F9, the window answers while paused, F10, F5, a watch expression, the globals opened, the
+breakpoint's list, Anhalten and Stopp of an endless loop),
+[`debugger_steps.uis`](../idedemo/tests/debugger_steps.uis) (F10, Shift+F11, F11 into a call, the
+caller's call chosen, a condition by Ctrl+Shift+F9, F2) and
+[`catalogue.uis`](../idedemo/tests/catalogue.uis) (a type opened, a description, the filter,
+English).
 
 ## Texts
 

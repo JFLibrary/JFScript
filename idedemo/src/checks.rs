@@ -28,6 +28,9 @@ use ide::{Arg, Budget, Line, LineKind, Loader, Runner, Script, SetKind, SetState
 
 use crate::board::{self, Board};
 
+// (wave 2 a) the debugger, the catalogue, the console past its old limit: checks/wave2a.rs
+mod wave2a;
+
 /// the result collector of a group
 struct T {
     group: &'static str,
@@ -58,7 +61,7 @@ pub fn run() -> i32 {
     let groups: [(&'static str, fn(&mut T)); 4] = [("runner", runner), ("rights", rights), ("texts", texts), ("board", board_doc)];
     let only = plat::arg_value("--only");
     let (mut failed, mut total) = (0, 0);
-    for (name, f) in groups {
+    for (name, f) in groups.into_iter().chain(wave2a::GROUPS.iter().copied()) {
         if only.as_deref().is_some_and(|o| o != name) {
             continue;
         }
@@ -377,6 +380,8 @@ const IDE_SOURCES: &[(&str, &str)] = &[
     ("runner.rs", include_str!("../../ide/runner.rs")),
     ("texts.rs", include_str!("../../ide/texts.rs")),
     // ---- wave 2 (a): its sources here
+    ("debugger.rs", include_str!("../../ide/debugger.rs")),
+    ("catalogue.rs", include_str!("../../ide/catalogue.rs")),
 
     // ---- wave 2 (b): its sources here
 

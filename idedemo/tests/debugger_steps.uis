@@ -1,0 +1,90 @@
+# the debugger's steps through a function (docs/IDE.md "The debugger and the catalogue"): a
+# breakpoint in it, Ausführen (F5), Prozedurschritt (F10), Ausführen bis Rücksprung (Shift+F11),
+# Einzelschritt (F11) into the next call; the caller's call chosen in the stack (its variables,
+# a watch expression read there and not in the function); a condition on the breakpoint
+# (Ctrl+Shift+F9: the flyout) stops only when it holds; then F2 renames a variable everywhere
+size 1200 760
+focus #1048576
+key ctrl+a
+clip text "fn twice(n) {\n  let d = n * 2\n  return d\n}\nlet total = 0\nfor i in [1, 2, 3] {\n  total += twice(i)\n}\nprint(\"summe ${total}\")\n"
+key ctrl+v
+key ctrl+home
+key down
+key f9
+key f5
+wait 32
+expect text:"Skripte des Anwenders hält in main.jfs, Zeile 2 (Haltepunkt)" exists
+expect listitem:"twice (main.jfs:2)" exists
+expect listitem:"Hauptprogramm (main.jfs:7)" exists
+expect listitem:"n = 1" exists
+key f10
+wait 32
+expect text:"Skripte des Anwenders hält in main.jfs, Zeile 3 (Schritt)" exists
+expect listitem:"d = 2" exists
+key shift+f11
+wait 32
+expect text:"Skripte des Anwenders hält in main.jfs, Zeile 7 (Schritt)" exists
+expect listitem:"twice (main.jfs:2)" missing
+expect listitem:"i = 1" exists
+key f11
+wait 32
+key f11
+wait 32
+key f11
+wait 32
+expect text:"Skripte des Anwenders hält in main.jfs, Zeile 2 (Haltepunkt)" exists
+expect listitem:"n = 2" exists
+# the caller's call
+click listitem:"Hauptprogramm (main.jfs:7)"
+expect listitem:"i = 2" exists
+click "Überwachen"
+focus #1048848
+type "total + i\n"
+expect listitem:"total + i = 4" exists
+click listitem:"twice (main.jfs:2)"
+expect listitem:"total + i: Unbekannter Name i" exists
+# a condition (the caret is on the function's line again)
+focus #1048576
+key ctrl+shift+f9
+wait 16
+expect "Haltepunkt in Zeile 2: hält, wenn" exists
+type "n == 3\n"
+wait 16
+expect "Haltepunkt in Zeile 2: hält, wenn" missing
+click "Haltepunkte"
+expect listitem:"main.jfs:2 – wenn n == 3" exists
+key f5
+wait 32
+click "Variablen"
+expect listitem:"n = 3" exists
+key f5
+wait 32
+expect text:"summe 12" exists
+expect text:"Skript: bereit" exists
+shot build/idedemo/debugger_steps.png
+# F2: total renamed everywhere (the breakpoints out first), then the script runs with the new name
+click "Haltepunkte"
+click "Alle entfernen"
+focus #1048576
+key ctrl+home
+key down
+key down
+key down
+key down
+key right
+key right
+key right
+key right
+key f2
+wait 16
+expect "Neuer Name (an jeder Stelle im Skript)" exists
+type "summe\n"
+wait 16
+expect "Neuer Name (an jeder Stelle im Skript)" missing
+key f5
+wait 32
+focus #1048609
+type "summe\n"
+wait 32
+expect text:"= 12" exists
+expect_nowarn
