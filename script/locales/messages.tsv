@@ -1,466 +1,466 @@
-de	en
+de	en	es	it	fr
 # JFScript's messages and the texts of its language services (G9 of docs/RICHTUNG.md; script/msg.rs):
-# the German text is the key, then English; {} placeholders in order, {0} {1} by position, {name} by name.
-# scripttest (group scriptmsg) checks that every key of the sources has a row and every row a key.
+# the German text is the key, then English, Spanish, Italian and French (S6: the order of JFDiagrammer's locales/ui.tsv); {} placeholders in order, {0} {1} by position (a language that needs another order), {name} by name.
+# scripttest (group scriptmsg) checks that every key of the sources has a row and every row a key, with a cell in every language and the same placeholders.  French: a no-break space before : ; ? ! and inside « ».
 
 # the lexer (lex.rs)
-Zeichenkette ohne Ende: hier fehlt "	Unterminated string: missing "
-Kommentar ohne Ende: hier fehlt */	Unterminated comment: missing */
-Unerwartetes Zeichen {} (für „und“ schreibe &&)	Unexpected character {} (use && for “and”)
-Unerwartetes Zeichen {} (für „oder“ schreibe ||)	Unexpected character {} (use || for “or”)
-Unerwartetes Zeichen {} (Zeichenketten stehen in doppelten Anführungszeichen "…")	Unexpected character {} (strings are written in double quotes "…")
-Unerwartetes Zeichen {} (${{…}} gibt es nur in Zeichenketten)	Unexpected character {} (${{…}} only exists inside strings)
-Unerwartetes Zeichen {}	Unexpected character {}
-Ungültige Escape-Sequenz: \u{…} braucht 1 bis 6 Hex-Ziffern eines Unicode-Zeichens	Invalid escape sequence: \u{…} needs 1 to 6 hex digits of a Unicode character
-Unbekannte Escape-Sequenz \{} (erlaubt: \n \t \r \0 \" \\ \$ \u{{…}})	Unknown escape sequence \{} (allowed: \n \t \r \0 \" \\ \$ \u{{…}})
-Die Zahl {} ist zu groß (ganze Zahlen höchstens 9223372036854775807)	The number {} is too large (integers at most 9223372036854775807)
-Ungültige Zahl {}	Invalid number {}
+Zeichenkette ohne Ende: hier fehlt "	Unterminated string: missing "	Cadena sin terminar: falta "	Stringa non terminata: manca "	Chaîne non terminée : il manque "
+Kommentar ohne Ende: hier fehlt */	Unterminated comment: missing */	Comentario sin terminar: falta */	Commento non terminato: manca */	Commentaire non terminé : il manque */
+Unerwartetes Zeichen {} (für „und“ schreibe &&)	Unexpected character {} (use && for “and”)	Carácter inesperado {} (para «y» escribe &&)	Carattere inatteso {} (per «e» scrivi &&)	Caractère inattendu {} (pour « et », écrivez &&)
+Unerwartetes Zeichen {} (für „oder“ schreibe ||)	Unexpected character {} (use || for “or”)	Carácter inesperado {} (para «o» escribe ||)	Carattere inatteso {} (per «o» scrivi ||)	Caractère inattendu {} (pour « ou », écrivez ||)
+Unerwartetes Zeichen {} (Zeichenketten stehen in doppelten Anführungszeichen "…")	Unexpected character {} (strings are written in double quotes "…")	Carácter inesperado {} (las cadenas se escriben entre comillas dobles "…")	Carattere inatteso {} (le stringhe si scrivono tra virgolette doppie "…")	Caractère inattendu {} (les chaînes s'écrivent entre guillemets doubles "…")
+Unerwartetes Zeichen {} (${{…}} gibt es nur in Zeichenketten)	Unexpected character {} (${{…}} only exists inside strings)	Carácter inesperado {} (${{…}} solo existe dentro de cadenas)	Carattere inatteso {} (${{…}} esiste solo dentro le stringhe)	Caractère inattendu {} (${{…}} n'existe que dans les chaînes)
+Unerwartetes Zeichen {}	Unexpected character {}	Carácter inesperado {}	Carattere inatteso {}	Caractère inattendu {}
+Ungültige Escape-Sequenz: \u{…} braucht 1 bis 6 Hex-Ziffern eines Unicode-Zeichens	Invalid escape sequence: \u{…} needs 1 to 6 hex digits of a Unicode character	Secuencia de escape no válida: \u{…} necesita de 1 a 6 dígitos hexadecimales de un carácter Unicode	Sequenza di escape non valida: \u{…} richiede da 1 a 6 cifre esadecimali di un carattere Unicode	Séquence d'échappement non valide : \u{…} demande 1 à 6 chiffres hexadécimaux d'un caractère Unicode
+Unbekannte Escape-Sequenz \{} (erlaubt: \n \t \r \0 \" \\ \$ \u{{…}})	Unknown escape sequence \{} (allowed: \n \t \r \0 \" \\ \$ \u{{…}})	Secuencia de escape desconocida \{} (se permiten: \n \t \r \0 \" \\ \$ \u{{…}})	Sequenza di escape sconosciuta \{} (ammesse: \n \t \r \0 \" \\ \$ \u{{…}})	Séquence d'échappement inconnue \{} (autorisées : \n \t \r \0 \" \\ \$ \u{{…}})
+Die Zahl {} ist zu groß (ganze Zahlen höchstens 9223372036854775807)	The number {} is too large (integers at most 9223372036854775807)	El número {} es demasiado grande (enteros como máximo 9223372036854775807)	Il numero {} è troppo grande (interi al massimo 9223372036854775807)	Le nombre {} est trop grand (entiers au plus 9223372036854775807)
+Ungültige Zahl {}	Invalid number {}	Número no válido {}	Numero non valido {}	Nombre non valide {}
 
 # the parser (parse.rs)
-eine schließende Klammer )	a closing parenthesis )
-eine schließende eckige Klammer ]	a closing bracket ]
-eine schließende geschweifte Klammer }	a closing brace }
-Unerwarteter Name {}	Unexpected name {}
-Unerwartete Zahl {}	Unexpected number {}
-Unerwartete Zeichenkette	Unexpected string
-Unerwartete Klammer {}	Unexpected bracket {}
-Unerwartetes Komma	Unexpected comma
-Unerwarteter Punkt	Unexpected dot
-Unerwarteter Doppelpunkt	Unexpected colon
-Unerwartetes Semikolon	Unexpected semicolon
-Unerwartetes Ende des Skripts	Unexpected end of the script
-Unerwartetes Schlüsselwort {}	Unexpected keyword {}
-Unerwarteter Operator {}	Unexpected operator {}
-Hier fehlt {} (geöffnet in Zeile {})	Expected {} (opened on line {})
-Hier fehlt {}	Expected {}
-Der Ausdruck ist zu lang (höchstens {} Ebenen) – teile ihn mit let auf	The expression is too long (at most {} levels) – split it up with let
-Zu tief verschachtelt (höchstens {} Ebenen)	Nested too deeply (at most {} levels)
-Unerwartete Klammer }: hier ist kein Block offen	Unexpected brace }: no block is open here
-Zum Vergleichen schreibe == statt =	To compare, write == instead of =
-Hier fehlt eine öffnende geschweifte Klammer { für den Block	Expected an opening brace { for the block
-else ohne vorheriges if	else without a preceding if
-catch ohne vorheriges try	catch without a preceding try
-Nach throw fehlt ein Wert (in derselben Zeile)	Expected a value after throw (on the same line)
-Bereiche a..b gibt es nur in for-Schleifen	Ranges a..b only exist in for loops
-{} – fehlt ein Operator oder ein Zeilenumbruch?	{} – is an operator or a line break missing?
-{} ist ein Schlüsselwort und kann kein Name sein	{} is a keyword and cannot be a name
-Nach let fehlt ein Name	Expected a name after let
-Hier fehlt = mit dem Wert, den das Muster zerlegt	Expected = with the value to destructure
-Hier fehlt = nach dem Namen	Expected = after the name
-Nach ... fehlt der Name für den Rest der Liste	Expected a name for the rest of the list after ...
-Der Rest ...name steht am Ende des Musters	The rest ...name goes at the end of the pattern
-Hier fehlt ein Name oder ein Muster [..] oder {..}	Expected a name or a pattern [..] or {..}
-Hier fehlt ein Komma , oder eine schließende eckige Klammer ]	Expected a comma , or a closing bracket ]
-Ein leeres Muster [] bindet nichts	An empty pattern [] binds nothing
-Hier fehlt ein Name (der Schlüssel) oder Schlüssel: Muster	Expected a name (the key) or key: pattern
-Nach dem Doppelpunkt fehlt ein Name oder ein Muster	Expected a name or a pattern after the colon
-Nach einem Schlüssel in Anführungszeichen fehlt : und ein Name	Expected : and a name after a quoted key
-{} ist ein Schlüsselwort und kann kein Name sein – schreibe {}: name	{} is a keyword and cannot be a name – write {}: name
-Hier fehlt ein Komma , oder eine schließende geschweifte Klammer }	Expected a comma , or a closing brace }
-Ein leeres Muster {} bindet nichts	An empty pattern {} binds nothing
-Im Muster vor = muss eine Variable, ein Feld, ein Index oder eine Liste davon stehen	The pattern before = must be a variable, a field, an index or a list of these
-Nach fn fehlt ein Name	Expected a name after fn
-Hier fehlt ( mit der Parameterliste	Expected ( with the parameter list
-Hier fehlt ein Parametername	Expected a parameter name
-Hier fehlt ein Komma , oder eine schließende Klammer )	Expected a comma , or a closing parenthesis )
-Hier fehlt eine schließende Klammer )	Expected a closing parenthesis )
-Nach for fehlt ein Variablenname	Expected a variable name after for
-Nach dem Komma fehlt ein zweiter Variablenname	Expected a second variable name after the comma
-Hier fehlt in, z. B. for x in liste { … }	Expected in, e.g. for x in list { … }
-Nach dem try-Block fehlt catch	Expected catch after the try block
-Vor {} muss eine Variable, ein Feld oder ein Index stehen	{} must follow a variable, a field or an index
-Hier fehlt : mit dem Wert für den anderen Fall (c ? a : b)	Expected : with the value for the other case (c ? a : b)
-Vergleiche lassen sich nicht verketten – schreibe z. B. a < b && b < c	Comparisons cannot be chained – write e.g. a < b && b < c
-Nach dem Punkt fehlt ein Name	Expected a name after the dot
-Hier fehlt ein Ausdruck	Expected an expression
-Eine Funktion als Wert hat keinen Namen – schreibe fn(…) { … }	A function used as a value has no name – write fn(…) { … }
-... gibt es nur vor dem Rest eines Musters: let [a, ...rest] = liste	... only exists before the rest of a pattern: let [a, ...rest] = list
-Vor for steht in einer Liste aus einer Schleife genau ein Ausdruck: [x * 2 for x in xs]	A list built from a loop has exactly one expression before for: [x * 2 for x in xs]
-Hier fehlt for, if oder eine schließende eckige Klammer ]	Expected for, if or a closing bracket ]
-Nach einem benannten Argument sind alle weiteren benannt (name: wert)	After a named argument, all further ones must be named (name: value)
-Hier fehlt ein Schlüssel: ein Name, eine Zeichenkette, eine Zahl oder [Ausdruck]	Expected a key: a name, a string, a number or [expression]
-Hier fehlt ein Doppelpunkt : nach dem Schlüssel	Expected a colon : after the key
-Hier fehlt } am Ende von ${…}	Expected } at the end of ${…}
-Leeres ${}: hier fehlt ein Ausdruck	Empty ${}: expected an expression
+eine schließende Klammer )	a closing parenthesis )	un paréntesis de cierre )	una parentesi tonda chiusa )	une parenthèse fermante )
+eine schließende eckige Klammer ]	a closing bracket ]	un corchete de cierre ]	una parentesi quadra chiusa ]	un crochet fermant ]
+eine schließende geschweifte Klammer }	a closing brace }	una llave de cierre }	una parentesi graffa chiusa }	une accolade fermante }
+Unerwarteter Name {}	Unexpected name {}	Nombre inesperado {}	Nome inatteso {}	Nom inattendu {}
+Unerwartete Zahl {}	Unexpected number {}	Número inesperado {}	Numero inatteso {}	Nombre inattendu {}
+Unerwartete Zeichenkette	Unexpected string	Cadena inesperada	Stringa inattesa	Chaîne inattendue
+Unerwartete Klammer {}	Unexpected bracket {}	Delimitador inesperado {}	Parentesi inattesa {}	Délimiteur inattendu {}
+Unerwartetes Komma	Unexpected comma	Coma inesperada	Virgola inattesa	Virgule inattendue
+Unerwarteter Punkt	Unexpected dot	Punto inesperado	Punto inatteso	Point inattendu
+Unerwarteter Doppelpunkt	Unexpected colon	Dos puntos inesperados	Due punti inattesi	Deux-points inattendu
+Unerwartetes Semikolon	Unexpected semicolon	Punto y coma inesperado	Punto e virgola inatteso	Point-virgule inattendu
+Unerwartetes Ende des Skripts	Unexpected end of the script	Final inesperado del script	Fine inattesa dello script	Fin inattendue du script
+Unerwartetes Schlüsselwort {}	Unexpected keyword {}	Palabra clave inesperada {}	Parola chiave inattesa {}	Mot-clé inattendu {}
+Unerwarteter Operator {}	Unexpected operator {}	Operador inesperado {}	Operatore inatteso {}	Opérateur inattendu {}
+Hier fehlt {} (geöffnet in Zeile {})	Expected {} (opened on line {})	Falta {} (se abrió en la línea {})	Manca {} (aperta alla riga {})	Il manque {} (ouverture à la ligne {})
+Hier fehlt {}	Expected {}	Falta {}	Manca {}	Il manque {}
+Der Ausdruck ist zu lang (höchstens {} Ebenen) – teile ihn mit let auf	The expression is too long (at most {} levels) – split it up with let	La expresión es demasiado larga (como máximo {} niveles) – divídela con let	L'espressione è troppo lunga (al massimo {} livelli) – dividila con let	L'expression est trop longue ({} niveaux au plus) – découpez-la avec let
+Zu tief verschachtelt (höchstens {} Ebenen)	Nested too deeply (at most {} levels)	Anidamiento demasiado profundo (como máximo {} niveles)	Annidamento troppo profondo (al massimo {} livelli)	Imbrication trop profonde ({} niveaux au plus)
+Unerwartete Klammer }: hier ist kein Block offen	Unexpected brace }: no block is open here	Llave inesperada }: no hay ningún bloque abierto aquí	Parentesi graffa inattesa }: qui non c'è nessun blocco aperto	Accolade inattendue } : aucun bloc n'est ouvert ici
+Zum Vergleichen schreibe == statt =	To compare, write == instead of =	Para comparar, escribe == en lugar de =	Per confrontare, scrivi == invece di =	Pour comparer, écrivez == au lieu de =
+Hier fehlt eine öffnende geschweifte Klammer { für den Block	Expected an opening brace { for the block	Falta una llave de apertura { para el bloque	Manca una parentesi graffa aperta { per il blocco	Il manque une accolade ouvrante { pour le bloc
+else ohne vorheriges if	else without a preceding if	else sin un if anterior	else senza un if precedente	else sans if précédent
+catch ohne vorheriges try	catch without a preceding try	catch sin un try anterior	catch senza un try precedente	catch sans try précédent
+Nach throw fehlt ein Wert (in derselben Zeile)	Expected a value after throw (on the same line)	Falta un valor después de throw (en la misma línea)	Manca un valore dopo throw (sulla stessa riga)	Il manque une valeur après throw (sur la même ligne)
+Bereiche a..b gibt es nur in for-Schleifen	Ranges a..b only exist in for loops	Los rangos a..b solo existen en bucles for	Gli intervalli a..b esistono solo nei cicli for	Les plages a..b n'existent que dans les boucles for
+{} – fehlt ein Operator oder ein Zeilenumbruch?	{} – is an operator or a line break missing?	{} – ¿falta un operador o un salto de línea?	{} – manca un operatore o un a capo?	{} – manque-t-il un opérateur ou un saut de ligne ?
+{} ist ein Schlüsselwort und kann kein Name sein	{} is a keyword and cannot be a name	{} es una palabra clave y no puede ser un nombre	{} è una parola chiave e non può essere un nome	{} est un mot-clé et ne peut pas être un nom
+Nach let fehlt ein Name	Expected a name after let	Falta un nombre después de let	Manca un nome dopo let	Il manque un nom après let
+Hier fehlt = mit dem Wert, den das Muster zerlegt	Expected = with the value to destructure	Falta = con el valor que desestructura el patrón	Manca = con il valore che il pattern destruttura	Il manque = avec la valeur que le motif décompose
+Hier fehlt = nach dem Namen	Expected = after the name	Falta = después del nombre	Manca = dopo il nome	Il manque = après le nom
+Nach ... fehlt der Name für den Rest der Liste	Expected a name for the rest of the list after ...	Falta el nombre para el resto de la lista después de ...	Manca il nome per il resto della lista dopo ...	Il manque le nom du reste de la liste après ...
+Der Rest ...name steht am Ende des Musters	The rest ...name goes at the end of the pattern	El resto ...name va al final del patrón	Il resto ...name va alla fine del pattern	Le reste ...name se place à la fin du motif
+Hier fehlt ein Name oder ein Muster [..] oder {..}	Expected a name or a pattern [..] or {..}	Falta un nombre o un patrón [..] o {..}	Manca un nome o un pattern [..] o {..}	Il manque un nom ou un motif [..] ou {..}
+Hier fehlt ein Komma , oder eine schließende eckige Klammer ]	Expected a comma , or a closing bracket ]	Falta una coma , o un corchete de cierre ]	Manca una virgola , o una parentesi quadra chiusa ]	Il manque une virgule , ou un crochet fermant ]
+Ein leeres Muster [] bindet nichts	An empty pattern [] binds nothing	Un patrón vacío [] no vincula nada	Un pattern vuoto [] non lega nulla	Un motif vide [] ne lie rien
+Hier fehlt ein Name (der Schlüssel) oder Schlüssel: Muster	Expected a name (the key) or key: pattern	Falta un nombre (la clave) o clave: patrón	Manca un nome (la chiave) o chiave: pattern	Il manque un nom (la clé) ou clé: motif
+Nach dem Doppelpunkt fehlt ein Name oder ein Muster	Expected a name or a pattern after the colon	Falta un nombre o un patrón después de los dos puntos	Manca un nome o un pattern dopo i due punti	Il manque un nom ou un motif après le deux-points
+Nach einem Schlüssel in Anführungszeichen fehlt : und ein Name	Expected : and a name after a quoted key	Falta : y un nombre después de una clave entre comillas	Manca : e un nome dopo una chiave tra virgolette	Il manque : et un nom après une clé entre guillemets
+{} ist ein Schlüsselwort und kann kein Name sein – schreibe {}: name	{} is a keyword and cannot be a name – write {}: name	{} es una palabra clave y no puede ser un nombre – escribe {}: name	{} è una parola chiave e non può essere un nome – scrivi {}: name	{} est un mot-clé et ne peut pas être un nom – écrivez {}: name
+Hier fehlt ein Komma , oder eine schließende geschweifte Klammer }	Expected a comma , or a closing brace }	Falta una coma , o una llave de cierre }	Manca una virgola , o una parentesi graffa chiusa }	Il manque une virgule , ou une accolade fermante }
+Ein leeres Muster {} bindet nichts	An empty pattern {} binds nothing	Un patrón vacío {} no vincula nada	Un pattern vuoto {} non lega nulla	Un motif vide {} ne lie rien
+Im Muster vor = muss eine Variable, ein Feld, ein Index oder eine Liste davon stehen	The pattern before = must be a variable, a field, an index or a list of these	El patrón antes de = debe ser una variable, un campo, un índice o una lista de ellos	Il pattern prima di = deve essere una variabile, un campo, un indice o una lista di questi	Le motif avant = doit être une variable, un champ, un index ou une liste de ceux-ci
+Nach fn fehlt ein Name	Expected a name after fn	Falta un nombre después de fn	Manca un nome dopo fn	Il manque un nom après fn
+Hier fehlt ( mit der Parameterliste	Expected ( with the parameter list	Falta ( con la lista de parámetros	Manca ( con la lista dei parametri	Il manque ( avec la liste des paramètres
+Hier fehlt ein Parametername	Expected a parameter name	Falta un nombre de parámetro	Manca un nome di parametro	Il manque un nom de paramètre
+Hier fehlt ein Komma , oder eine schließende Klammer )	Expected a comma , or a closing parenthesis )	Falta una coma , o un paréntesis de cierre )	Manca una virgola , o una parentesi tonda chiusa )	Il manque une virgule , ou une parenthèse fermante )
+Hier fehlt eine schließende Klammer )	Expected a closing parenthesis )	Falta un paréntesis de cierre )	Manca una parentesi tonda chiusa )	Il manque une parenthèse fermante )
+Nach for fehlt ein Variablenname	Expected a variable name after for	Falta un nombre de variable después de for	Manca un nome di variabile dopo for	Il manque un nom de variable après for
+Nach dem Komma fehlt ein zweiter Variablenname	Expected a second variable name after the comma	Falta un segundo nombre de variable después de la coma	Manca un secondo nome di variabile dopo la virgola	Il manque un second nom de variable après la virgule
+Hier fehlt in, z. B. for x in liste { … }	Expected in, e.g. for x in list { … }	Falta in, p. ej. for x in lista { … }	Manca in, ad es. for x in lista { … }	Il manque in, p. ex. for x in liste { … }
+Nach dem try-Block fehlt catch	Expected catch after the try block	Falta catch después del bloque try	Manca catch dopo il blocco try	Il manque catch après le bloc try
+Vor {} muss eine Variable, ein Feld oder ein Index stehen	{} must follow a variable, a field or an index	{} debe ir después de una variable, un campo o un índice	{} deve seguire una variabile, un campo o un indice	{} doit suivre une variable, un champ ou un index
+Hier fehlt : mit dem Wert für den anderen Fall (c ? a : b)	Expected : with the value for the other case (c ? a : b)	Falta : con el valor para el otro caso (c ? a : b)	Manca : con il valore per l'altro caso (c ? a : b)	Il manque : avec la valeur de l'autre cas (c ? a : b)
+Vergleiche lassen sich nicht verketten – schreibe z. B. a < b && b < c	Comparisons cannot be chained – write e.g. a < b && b < c	Las comparaciones no se pueden encadenar – escribe p. ej. a < b && b < c	I confronti non si possono concatenare – scrivi ad es. a < b && b < c	Les comparaisons ne peuvent pas s'enchaîner – écrivez p. ex. a < b && b < c
+Nach dem Punkt fehlt ein Name	Expected a name after the dot	Falta un nombre después del punto	Manca un nome dopo il punto	Il manque un nom après le point
+Hier fehlt ein Ausdruck	Expected an expression	Falta una expresión	Manca un'espressione	Il manque une expression
+Eine Funktion als Wert hat keinen Namen – schreibe fn(…) { … }	A function used as a value has no name – write fn(…) { … }	Una función usada como valor no tiene nombre – escribe fn(…) { … }	Una funzione usata come valore non ha nome – scrivi fn(…) { … }	Une fonction utilisée comme valeur n'a pas de nom – écrivez fn(…) { … }
+... gibt es nur vor dem Rest eines Musters: let [a, ...rest] = liste	... only exists before the rest of a pattern: let [a, ...rest] = list	... solo existe antes del resto de un patrón: let [a, ...rest] = lista	... esiste solo prima del resto di un pattern: let [a, ...rest] = lista	... n'existe que devant le reste d'un motif : let [a, ...rest] = liste
+Vor for steht in einer Liste aus einer Schleife genau ein Ausdruck: [x * 2 for x in xs]	A list built from a loop has exactly one expression before for: [x * 2 for x in xs]	Una lista creada con un bucle tiene exactamente una expresión antes de for: [x * 2 for x in xs]	Una lista creata da un ciclo ha esattamente un'espressione prima di for: [x * 2 for x in xs]	Une liste construite par une boucle a exactement une expression avant for : [x * 2 for x in xs]
+Hier fehlt for, if oder eine schließende eckige Klammer ]	Expected for, if or a closing bracket ]	Falta for, if o un corchete de cierre ]	Manca for, if o una parentesi quadra chiusa ]	Il manque for, if ou un crochet fermant ]
+Nach einem benannten Argument sind alle weiteren benannt (name: wert)	After a named argument, all further ones must be named (name: value)	Después de un argumento con nombre, todos los siguientes llevan nombre (nombre: valor)	Dopo un argomento con nome, anche tutti i successivi hanno un nome (nome: valore)	Après un argument nommé, tous les suivants doivent être nommés (nom: valeur)
+Hier fehlt ein Schlüssel: ein Name, eine Zeichenkette, eine Zahl oder [Ausdruck]	Expected a key: a name, a string, a number or [expression]	Falta una clave: un nombre, una cadena, un número o [expresión]	Manca una chiave: un nome, una stringa, un numero o [espressione]	Il manque une clé : un nom, une chaîne, un nombre ou [expression]
+Hier fehlt ein Doppelpunkt : nach dem Schlüssel	Expected a colon : after the key	Faltan los dos puntos : después de la clave	Mancano i due punti : dopo la chiave	Il manque un deux-points : après la clé
+Hier fehlt } am Ende von ${…}	Expected } at the end of ${…}	Falta } al final de ${…}	Manca } alla fine di ${…}	Il manque } à la fin de ${…}
+Leeres ${}: hier fehlt ein Ausdruck	Empty ${}: expected an expression	${} vacío: falta una expresión	${} vuoto: manca un'espressione	${} vide : il manque une expression
 
 # names and scopes (check.rs)
-{} ist schon deklariert (Zeile {})	{} is already declared (line {})
-Der Parameter {} kommt zweimal vor	The parameter {} appears twice
-{} ist in diesem Block schon deklariert (Zeile {})	{} is already declared in this block (line {})
-{} wird benutzt, bevor es mit let angelegt wird (Zeile {})	{} is used before let creates it (line {})
-Unbekannter Name {}	Unknown name {}
-{} – meinst du {}?	{} – did you mean {}?
-{} – eine neue Variable wird mit let {} = … angelegt	{} – a new variable is created with let {} = …
-Ein Bereich a..b hat nur eine Laufvariable	A range a..b has only one loop variable
-Ein Bereich a..b gibt ganze Zahlen: die lassen sich nicht zerlegen	A range a..b gives integers: they cannot be destructured
-{} steht außerhalb einer Schleife	{} is outside a loop
-return steht außerhalb einer Funktion	return is outside a function
-Das benannte Argument {} kommt zweimal vor	The named argument {} appears twice
-{}: benannte Argumente gehen an Funktionen des Hosts nur mit seiner Beschreibung (script::Api, compile_api)	{}: named arguments reach host functions only with the host's description (script::Api, compile_api)
-{} ist keine Funktion des Hosts, die benannte Argumente nimmt	{} is not a host function that takes named arguments
-{} hat keinen Parameter {}	{} has no parameter {}
-{}: der Parameter {} hat schon ein Argument	{}: the parameter {} already has an argument
+{} ist schon deklariert (Zeile {})	{} is already declared (line {})	{} ya está declarado (línea {})	{} è già dichiarato (riga {})	{} est déjà déclaré (ligne {})
+Der Parameter {} kommt zweimal vor	The parameter {} appears twice	El parámetro {} aparece dos veces	Il parametro {} compare due volte	Le paramètre {} apparaît deux fois
+{} ist in diesem Block schon deklariert (Zeile {})	{} is already declared in this block (line {})	{} ya está declarado en este bloque (línea {})	{} è già dichiarato in questo blocco (riga {})	{} est déjà déclaré dans ce bloc (ligne {})
+{} wird benutzt, bevor es mit let angelegt wird (Zeile {})	{} is used before let creates it (line {})	{} se usa antes de que let lo cree (línea {})	{} viene usato prima che let lo crei (riga {})	{} est utilisé avant que let ne le crée (ligne {})
+Unbekannter Name {}	Unknown name {}	Nombre desconocido {}	Nome sconosciuto {}	Nom inconnu {}
+{} – meinst du {}?	{} – did you mean {}?	{} – ¿quisiste decir {}?	{} – intendevi {}?	{} – vouliez-vous dire {} ?
+{} – eine neue Variable wird mit let {} = … angelegt	{} – a new variable is created with let {} = …	{} – una variable nueva se crea con let {} = …	{} – una nuova variabile si crea con let {} = …	{} – une nouvelle variable se crée avec let {} = …
+Ein Bereich a..b hat nur eine Laufvariable	A range a..b has only one loop variable	Un rango a..b solo tiene una variable de bucle	Un intervallo a..b ha una sola variabile di ciclo	Une plage a..b n'a qu'une variable de boucle
+Ein Bereich a..b gibt ganze Zahlen: die lassen sich nicht zerlegen	A range a..b gives integers: they cannot be destructured	Un rango a..b da números enteros: no se pueden desestructurar	Un intervallo a..b dà numeri interi: non si possono destrutturare	Une plage a..b donne des entiers : ils ne peuvent pas être décomposés
+{} steht außerhalb einer Schleife	{} is outside a loop	{} está fuera de un bucle	{} è fuori da un ciclo	{} est en dehors d'une boucle
+return steht außerhalb einer Funktion	return is outside a function	return está fuera de una función	return è fuori da una funzione	return est en dehors d'une fonction
+Das benannte Argument {} kommt zweimal vor	The named argument {} appears twice	El argumento con nombre {} aparece dos veces	L'argomento con nome {} compare due volte	L'argument nommé {} apparaît deux fois
+{}: benannte Argumente gehen an Funktionen des Hosts nur mit seiner Beschreibung (script::Api, compile_api)	{}: named arguments reach host functions only with the host's description (script::Api, compile_api)	{}: los argumentos con nombre solo llegan a funciones del host con su descripción (script::Api, compile_api)	{}: gli argomenti con nome arrivano alle funzioni dell'host solo con la sua descrizione (script::Api, compile_api)	{} : les arguments nommés n'atteignent les fonctions de l'hôte qu'avec sa description (script::Api, compile_api)
+{} ist keine Funktion des Hosts, die benannte Argumente nimmt	{} is not a host function that takes named arguments	{} no es una función del host que acepte argumentos con nombre	{} non è una funzione dell'host che accetta argomenti con nome	{} n'est pas une fonction de l'hôte qui accepte des arguments nommés
+{} hat keinen Parameter {}	{} has no parameter {}	{} no tiene el parámetro {}	{} non ha il parametro {}	{} n'a pas de paramètre {}
+{}: der Parameter {} hat schon ein Argument	{}: the parameter {} already has an argument	{}: el parámetro {} ya tiene un argumento	{}: il parametro {} ha già un argomento	{} : le paramètre {} a déjà un argument
 
 # the warning for int / int (intdiv.rs)
-Ganzzahlige Division: {x} /= {r} schneidet ab (7 / 2 ist 3) – {x} = float({x}) / {r} rechnet mit Komma, {x} = int({x} / {r}) schneidet ausdrücklich ab	Integer division: {x} /= {r} truncates (7 / 2 is 3) – {x} = float({x}) / {r} keeps the fraction, {x} = int({x} / {r}) truncates explicitly
-Ganzzahlige Division: {lp} / {r} schneidet ab (7 / 2 ist 3) – float({l}) / {r} rechnet mit Komma, int({lp} / {r}) schneidet ausdrücklich ab	Integer division: {lp} / {r} truncates (7 / 2 is 3) – float({l}) / {r} keeps the fraction, int({lp} / {r}) truncates explicitly
+Ganzzahlige Division: {x} /= {r} schneidet ab (7 / 2 ist 3) – {x} = float({x}) / {r} rechnet mit Komma, {x} = int({x} / {r}) schneidet ausdrücklich ab	Integer division: {x} /= {r} truncates (7 / 2 is 3) – {x} = float({x}) / {r} keeps the fraction, {x} = int({x} / {r}) truncates explicitly	División entera: {x} /= {r} trunca (7 / 2 es 3) – {x} = float({x}) / {r} conserva los decimales, {x} = int({x} / {r}) trunca de forma explícita	Divisione intera: {x} /= {r} tronca (7 / 2 fa 3) – {x} = float({x}) / {r} mantiene i decimali, {x} = int({x} / {r}) tronca in modo esplicito	Division entière : {x} /= {r} tronque (7 / 2 vaut 3) – {x} = float({x}) / {r} garde la partie décimale, {x} = int({x} / {r}) tronque explicitement
+Ganzzahlige Division: {lp} / {r} schneidet ab (7 / 2 ist 3) – float({l}) / {r} rechnet mit Komma, int({lp} / {r}) schneidet ausdrücklich ab	Integer division: {lp} / {r} truncates (7 / 2 is 3) – float({l}) / {r} keeps the fraction, int({lp} / {r}) truncates explicitly	División entera: {lp} / {r} trunca (7 / 2 es 3) – float({l}) / {r} conserva los decimales, int({lp} / {r}) trunca de forma explícita	Divisione intera: {lp} / {r} tronca (7 / 2 fa 3) – float({l}) / {r} mantiene i decimali, int({lp} / {r}) tronca in modo esplicito	Division entière : {lp} / {r} tronque (7 / 2 vaut 3) – float({l}) / {r} garde la partie décimale, int({lp} / {r}) tronque explicitement
 
 # await in callbacks (awaitchk.rs)
-await im Rückruf von {}: der läuft ohne Unterbrechung zu Ende, ein Wert, der noch aussteht, gibt hier einen Fehler – warte außerhalb, etwa in einer for-Schleife	await in a callback of {}: it runs to the end without a pause, so a value that is still pending gives an error here – wait outside, for example in a for loop
-{} wartet mit await, {} ruft es aber ohne Unterbrechung auf: ein Wert, der noch aussteht, gibt dort einen Fehler – warte außerhalb, etwa in einer for-Schleife	{} waits with await, but {} calls it without a pause: a value that is still pending gives an error there – wait outside, for example in a for loop
+await im Rückruf von {}: der läuft ohne Unterbrechung zu Ende, ein Wert, der noch aussteht, gibt hier einen Fehler – warte außerhalb, etwa in einer for-Schleife	await in a callback of {}: it runs to the end without a pause, so a value that is still pending gives an error here – wait outside, for example in a for loop	await en un callback de {}: se ejecuta hasta el final sin pausa, así que un valor aún pendiente da un error aquí – espera fuera, por ejemplo en un bucle for	await in una callback di {}: viene eseguita fino alla fine senza pause, quindi un valore ancora in sospeso dà un errore qui – attendi fuori, per esempio in un ciclo for	await dans un rappel de {} : il s'exécute jusqu'au bout sans pause, donc une valeur encore en attente donne une erreur ici – attendez à l'extérieur, par exemple dans une boucle for
+{} wartet mit await, {} ruft es aber ohne Unterbrechung auf: ein Wert, der noch aussteht, gibt dort einen Fehler – warte außerhalb, etwa in einer for-Schleife	{} waits with await, but {} calls it without a pause: a value that is still pending gives an error there – wait outside, for example in a for loop	{} espera con await, pero {} lo llama sin pausa: un valor aún pendiente da un error ahí – espera fuera, por ejemplo en un bucle for	{} attende con await, ma {} la chiama senza pause: un valore ancora in sospeso dà un errore lì – attendi fuori, per esempio in un ciclo for	{} attend avec await, mais {} l'appelle sans pause : une valeur encore en attente y donne une erreur – attendez à l'extérieur, par exemple dans une boucle for
 
 # diagnostics (lib.rs)
-Fehler	error
-Warnung	warning
+Fehler	error	error	errore	erreur
+Warnung	warning	advertencia	avviso	avertissement
 
 # the VM (vm.rs)
-im Hauptprogramm	in the main program
-im Modul	in the module
-in {} ({})	in {} ({})
-hier lassen sich keine Module laden	modules cannot be loaded here
-Interner Fehler der Skript-VM	Internal error of the script VM
-Rechenzeit aufgebraucht: mehr als {} Schritte seit dem letzten await – eine Endlosschleife?	Out of fuel: more than {} steps since the last await – an endless loop?
-Rechenzeit aufgebraucht: mehr als {} Schritte in einem Aufruf – eine Endlosschleife?	Out of fuel: more than {} steps in one call – an endless loop?
-Speichergrenze erreicht	Memory limit reached
-Unbekannte Funktion {}	Unknown function {}
-Die VM ist noch beschäftigt – erst run() bis zum Ende	The VM is still busy – run() to the end first
-{} ist keine Funktion	{} is not a function
-Aufruf nicht möglich	Call not possible
-Es läuft kein Aufruf – erst call()	No call is running – call() first
-Der Stapel ist voll (mehr als {} Werte)	The stack is full (more than {} values)
-list_push braucht eine Liste	list_push needs a list
-list_replace braucht eine Liste	list_replace needs a list
-<ungültig>	<invalid>
-emit braucht ein Objekt des Hosts, nicht {}	emit needs a host object, not {}
-{} gab einen ungültigen Wert zurück	{} returned an invalid value
-{} hat keine Eigenschaft {}	{} has no property {}
-Das Minus passt nicht zu {}	The minus sign does not apply to {}
-Der Vergleich	The comparison
-Der Operator	The operator
-{} {} passt nicht zu {} und {}	{} {} does not apply to {} and {}
-{} hat keine Methode {}	{} has no method {}
-{}.{}: das Ereignis muss str sein, nicht {}	{}.{}: the event must be str, not {}
-{}.{}: hier muss eine Funktion des Skripts stehen, etwa fn(e) {{ .. }}	{}.{}: this needs a function of the script, such as fn(e) {{ .. }}
-{}.{}: hier muss eine Funktion stehen, nicht {}	{}.{}: this needs a function, not {}
-{} hat kein Ereignis {}	{} has no event {}
-Speichergrenze erreicht ({} Bytes)	Memory limit reached ({} bytes)
-Zu tief verschachtelte Rückrufe (mehr als {})	Callbacks nested too deeply (more than {})
-Ungültiger Wert für Cx::call	Invalid value for Cx::call
-Zu viele Aufrufe ineinander (mehr als {}) – endet die Rekursion?	Too many nested calls (more than {}) – does the recursion end?
-Die Map hat keine Funktion {}	The map has no function {}
-Das Feld {} ist keine Funktion, sondern {}	The field {} is not a function but {}
-len braucht str, bytes, list oder map, nicht {}	len needs str, bytes, list or map, not {}
-int(…): {} passt nicht in int	int(…): {} does not fit in int
-int(…): "{}" ist keine ganze Zahl	int(…): "{}" is not an integer
-int(…) braucht eine Zahl oder einen Text, nicht {}	int(…) needs a number or a string, not {}
-float(…): "{}" ist keine Zahl	float(…): "{}" is not a number
-float(…) braucht eine Zahl oder einen Text, nicht {}	float(…) needs a number or a string, not {}
-{} ist nicht deklariert – lege die Variable mit let {} = … an	{} is not declared – create the variable with let {} = …
-Ein Bereich a..b braucht ganze Zahlen, nicht {}	A range a..b needs integers, not {}
-Division durch 0	Division by 0
-Nur Maps haben Felder, nicht {} (Feld {})	Only maps have fields, not {} (field {})
-{} hat kein Feld {}	{} has no field {}
-{} ist keine Map	{} is not a map
-Index {} liegt außerhalb der Liste (Länge {})	Index {} is outside the list (length {})
-Index {} liegt außerhalb des Textes (Länge {})	Index {} is outside the string (length {})
-Index {} liegt außerhalb der Bytes (Länge {})	Index {} is outside the bytes (length {})
-Ein Index von {} muss int sein, nicht {}	An index of {} must be int, not {}
-{} lässt sich nicht indizieren	{} cannot be indexed
-Ein Index von list muss int sein, nicht {}	An index of list must be int, not {}
-{} lässt sich nicht ändern	{} cannot be changed
-for braucht list, map, str oder bytes, nicht {}	for needs list, map, str or bytes, not {}
-Das Muster [..] braucht eine Liste, nicht {}	The pattern [..] needs a list, not {}
-Das Muster {{..}} braucht eine Map oder ein Objekt des Hosts, nicht {}	The pattern {{..}} needs a map or a host object, not {}
-Die Funktion	The function
-{}: benannte Argumente gehen an Methoden des Hosts nur mit seiner Beschreibung (script::Api, compile_api)	{}: named arguments reach host methods only with the host's description (script::Api, compile_api)
-{}: benannte Argumente gehen nur an Funktionen, deren Parameter bekannt sind	{}: named arguments only go to functions whose parameters are known
-{} nimmt keine benannten Argumente	{} takes no named arguments
-Ungültiger Wert: von einer anderen VM, oder freigegeben, weil er nicht gepinnt war	Invalid value: from another VM, or freed because it was not pinned
-Ausnahme	Exception
-Ein Map-Schlüssel muss str, int oder bool sein, nicht {}	A map key must be str, int or bool, not {}
+im Hauptprogramm	in the main program	en el programa principal	nel programma principale	dans le programme principal
+im Modul	in the module	en el módulo	nel modulo	dans le module
+in {} ({})	in {} ({})	en {} ({})	in {} ({})	dans {} ({})
+hier lassen sich keine Module laden	modules cannot be loaded here	aquí no se pueden cargar módulos	qui non si possono caricare moduli	impossible de charger des modules ici
+Interner Fehler der Skript-VM	Internal error of the script VM	Error interno de la VM de scripts	Errore interno della VM degli script	Erreur interne de la VM de scripts
+Rechenzeit aufgebraucht: mehr als {} Schritte seit dem letzten await – eine Endlosschleife?	Out of fuel: more than {} steps since the last await – an endless loop?	Tiempo de cálculo agotado: más de {} pasos desde el último await – ¿un bucle infinito?	Tempo di calcolo esaurito: più di {} passi dall'ultimo await – un ciclo infinito?	Temps de calcul épuisé : plus de {} étapes depuis le dernier await – une boucle infinie ?
+Rechenzeit aufgebraucht: mehr als {} Schritte in einem Aufruf – eine Endlosschleife?	Out of fuel: more than {} steps in one call – an endless loop?	Tiempo de cálculo agotado: más de {} pasos en una llamada – ¿un bucle infinito?	Tempo di calcolo esaurito: più di {} passi in una chiamata – un ciclo infinito?	Temps de calcul épuisé : plus de {} étapes en un appel – une boucle infinie ?
+Speichergrenze erreicht	Memory limit reached	Límite de memoria alcanzado	Limite di memoria raggiunto	Limite de mémoire atteinte
+Unbekannte Funktion {}	Unknown function {}	Función desconocida {}	Funzione sconosciuta {}	Fonction inconnue {}
+Die VM ist noch beschäftigt – erst run() bis zum Ende	The VM is still busy – run() to the end first	La VM sigue ocupada – primero run() hasta el final	La VM è ancora occupata – prima run() fino alla fine	La VM est encore occupée – d'abord run() jusqu'au bout
+{} ist keine Funktion	{} is not a function	{} no es una función	{} non è una funzione	{} n'est pas une fonction
+Aufruf nicht möglich	Call not possible	Llamada no posible	Chiamata non possibile	Appel impossible
+Es läuft kein Aufruf – erst call()	No call is running – call() first	No hay ninguna llamada en curso – primero call()	Nessuna chiamata in corso – prima call()	Aucun appel en cours – d'abord call()
+Der Stapel ist voll (mehr als {} Werte)	The stack is full (more than {} values)	La pila está llena (más de {} valores)	Lo stack è pieno (più di {} valori)	La pile est pleine (plus de {} valeurs)
+list_push braucht eine Liste	list_push needs a list	list_push necesita una lista	list_push richiede una lista	list_push demande une liste
+list_replace braucht eine Liste	list_replace needs a list	list_replace necesita una lista	list_replace richiede una lista	list_replace demande une liste
+<ungültig>	<invalid>	<no válido>	<non valido>	<non valide>
+emit braucht ein Objekt des Hosts, nicht {}	emit needs a host object, not {}	emit necesita un objeto del host, no {}	emit richiede un oggetto dell'host, non {}	emit demande un objet de l'hôte, pas {}
+{} gab einen ungültigen Wert zurück	{} returned an invalid value	{} devolvió un valor no válido	{} ha restituito un valore non valido	{} a renvoyé une valeur non valide
+{} hat keine Eigenschaft {}	{} has no property {}	{} no tiene la propiedad {}	{} non ha la proprietà {}	{} n'a pas de propriété {}
+Das Minus passt nicht zu {}	The minus sign does not apply to {}	El signo menos no se aplica a {}	Il segno meno non si applica a {}	Le signe moins ne s'applique pas à {}
+Der Vergleich	The comparison	La comparación	Il confronto	La comparaison
+Der Operator	The operator	El operador	L'operatore	L'opérateur
+{} {} passt nicht zu {} und {}	{} {} does not apply to {} and {}	{} {} no se aplica a {} y {}	{} {} non si applica a {} e {}	{} {} ne s'applique pas à {} et {}
+{} hat keine Methode {}	{} has no method {}	{} no tiene el método {}	{} non ha il metodo {}	{} n'a pas de méthode {}
+{}.{}: das Ereignis muss str sein, nicht {}	{}.{}: the event must be str, not {}	{}.{}: el evento debe ser str, no {}	{}.{}: l'evento deve essere str, non {}	{}.{} : l'événement doit être str, pas {}
+{}.{}: hier muss eine Funktion des Skripts stehen, etwa fn(e) {{ .. }}	{}.{}: this needs a function of the script, such as fn(e) {{ .. }}	{}.{}: aquí hace falta una función del script, como fn(e) {{ .. }}	{}.{}: qui serve una funzione dello script, come fn(e) {{ .. }}	{}.{} : il faut ici une fonction du script, par exemple fn(e) {{ .. }}
+{}.{}: hier muss eine Funktion stehen, nicht {}	{}.{}: this needs a function, not {}	{}.{}: aquí hace falta una función, no {}	{}.{}: qui serve una funzione, non {}	{}.{} : il faut ici une fonction, pas {}
+{} hat kein Ereignis {}	{} has no event {}	{} no tiene el evento {}	{} non ha l'evento {}	{} n'a pas d'événement {}
+Speichergrenze erreicht ({} Bytes)	Memory limit reached ({} bytes)	Límite de memoria alcanzado ({} bytes)	Limite di memoria raggiunto ({} byte)	Limite de mémoire atteinte ({} octets)
+Zu tief verschachtelte Rückrufe (mehr als {})	Callbacks nested too deeply (more than {})	Callbacks anidados demasiado profundos (más de {})	Callback annidate troppo in profondità (più di {})	Rappels imbriqués trop profondément (plus de {})
+Ungültiger Wert für Cx::call	Invalid value for Cx::call	Valor no válido para Cx::call	Valore non valido per Cx::call	Valeur non valide pour Cx::call
+Zu viele Aufrufe ineinander (mehr als {}) – endet die Rekursion?	Too many nested calls (more than {}) – does the recursion end?	Demasiadas llamadas anidadas (más de {}) – ¿termina la recursión?	Troppe chiamate annidate (più di {}) – la ricorsione termina?	Trop d'appels imbriqués (plus de {}) – la récursion se termine-t-elle ?
+Die Map hat keine Funktion {}	The map has no function {}	El mapa no tiene la función {}	La mappa non ha la funzione {}	La map n'a pas de fonction {}
+Das Feld {} ist keine Funktion, sondern {}	The field {} is not a function but {}	El campo {} no es una función, sino {}	Il campo {} non è una funzione, ma {}	Le champ {} n'est pas une fonction mais {}
+len braucht str, bytes, list oder map, nicht {}	len needs str, bytes, list or map, not {}	len necesita str, bytes, list o map, no {}	len richiede str, bytes, list o map, non {}	len demande str, bytes, list ou map, pas {}
+int(…): {} passt nicht in int	int(…): {} does not fit in int	int(…): {} no cabe en int	int(…): {} non entra in un int	int(…) : {} ne tient pas dans un int
+int(…): "{}" ist keine ganze Zahl	int(…): "{}" is not an integer	int(…): "{}" no es un número entero	int(…): "{}" non è un numero intero	int(…) : "{}" n'est pas un entier
+int(…) braucht eine Zahl oder einen Text, nicht {}	int(…) needs a number or a string, not {}	int(…) necesita un número o un texto, no {}	int(…) richiede un numero o un testo, non {}	int(…) demande un nombre ou un texte, pas {}
+float(…): "{}" ist keine Zahl	float(…): "{}" is not a number	float(…): "{}" no es un número	float(…): "{}" non è un numero	float(…) : "{}" n'est pas un nombre
+float(…) braucht eine Zahl oder einen Text, nicht {}	float(…) needs a number or a string, not {}	float(…) necesita un número o un texto, no {}	float(…) richiede un numero o un testo, non {}	float(…) demande un nombre ou un texte, pas {}
+{} ist nicht deklariert – lege die Variable mit let {} = … an	{} is not declared – create the variable with let {} = …	{} no está declarado – crea la variable con let {} = …	{} non è dichiarato – crea la variabile con let {} = …	{} n'est pas déclaré – créez la variable avec let {} = …
+Ein Bereich a..b braucht ganze Zahlen, nicht {}	A range a..b needs integers, not {}	Un rango a..b necesita números enteros, no {}	Un intervallo a..b richiede numeri interi, non {}	Une plage a..b demande des entiers, pas {}
+Division durch 0	Division by 0	División por 0	Divisione per 0	Division par 0
+Nur Maps haben Felder, nicht {} (Feld {})	Only maps have fields, not {} (field {})	Solo los mapas tienen campos, no {} (campo {})	Solo le mappe hanno campi, non {} (campo {})	Seules les maps ont des champs, pas {} (champ {})
+{} hat kein Feld {}	{} has no field {}	{} no tiene el campo {}	{} non ha il campo {}	{} n'a pas de champ {}
+{} ist keine Map	{} is not a map	{} no es un mapa	{} non è una mappa	{} n'est pas une map
+Index {} liegt außerhalb der Liste (Länge {})	Index {} is outside the list (length {})	El índice {} está fuera de la lista (longitud {})	L'indice {} è fuori dalla lista (lunghezza {})	L'index {} est hors de la liste (longueur {})
+Index {} liegt außerhalb des Textes (Länge {})	Index {} is outside the string (length {})	El índice {} está fuera del texto (longitud {})	L'indice {} è fuori dal testo (lunghezza {})	L'index {} est hors du texte (longueur {})
+Index {} liegt außerhalb der Bytes (Länge {})	Index {} is outside the bytes (length {})	El índice {} está fuera de los bytes (longitud {})	L'indice {} è fuori dai byte (lunghezza {})	L'index {} est hors des octets (longueur {})
+Ein Index von {} muss int sein, nicht {}	An index of {} must be int, not {}	Un índice de {} debe ser int, no {}	Un indice di {} deve essere int, non {}	Un index de {} doit être int, pas {}
+{} lässt sich nicht indizieren	{} cannot be indexed	{} no se puede indexar	{} non si può indicizzare	{} ne peut pas être indexé
+Ein Index von list muss int sein, nicht {}	An index of list must be int, not {}	Un índice de list debe ser int, no {}	Un indice di list deve essere int, non {}	Un index de list doit être int, pas {}
+{} lässt sich nicht ändern	{} cannot be changed	{} no se puede modificar	{} non si può modificare	{} ne peut pas être modifié
+for braucht list, map, str oder bytes, nicht {}	for needs list, map, str or bytes, not {}	for necesita list, map, str o bytes, no {}	for richiede list, map, str o bytes, non {}	for demande list, map, str ou bytes, pas {}
+Das Muster [..] braucht eine Liste, nicht {}	The pattern [..] needs a list, not {}	El patrón [..] necesita una lista, no {}	Il pattern [..] richiede una lista, non {}	Le motif [..] demande une liste, pas {}
+Das Muster {{..}} braucht eine Map oder ein Objekt des Hosts, nicht {}	The pattern {{..}} needs a map or a host object, not {}	El patrón {{..}} necesita un mapa o un objeto del host, no {}	Il pattern {{..}} richiede una mappa o un oggetto dell'host, non {}	Le motif {{..}} demande une map ou un objet de l'hôte, pas {}
+Die Funktion	The function	La función	La funzione	La fonction
+{}: benannte Argumente gehen an Methoden des Hosts nur mit seiner Beschreibung (script::Api, compile_api)	{}: named arguments reach host methods only with the host's description (script::Api, compile_api)	{}: los argumentos con nombre solo llegan a métodos del host con su descripción (script::Api, compile_api)	{}: gli argomenti con nome arrivano ai metodi dell'host solo con la sua descrizione (script::Api, compile_api)	{} : les arguments nommés n'atteignent les méthodes de l'hôte qu'avec sa description (script::Api, compile_api)
+{}: benannte Argumente gehen nur an Funktionen, deren Parameter bekannt sind	{}: named arguments only go to functions whose parameters are known	{}: los argumentos con nombre solo van a funciones cuyos parámetros se conocen	{}: gli argomenti con nome vanno solo a funzioni i cui parametri sono noti	{} : les arguments nommés ne vont qu'aux fonctions dont les paramètres sont connus
+{} nimmt keine benannten Argumente	{} takes no named arguments	{} no acepta argumentos con nombre	{} non accetta argomenti con nome	{} n'accepte pas d'arguments nommés
+Ungültiger Wert: von einer anderen VM, oder freigegeben, weil er nicht gepinnt war	Invalid value: from another VM, or freed because it was not pinned	Valor no válido: de otra VM, o liberado porque no estaba fijado	Valore non valido: di un'altra VM, oppure liberato perché non era fissato	Valeur non valide : d'une autre VM, ou libérée parce qu'elle n'était pas épinglée
+Ausnahme	Exception	Excepción	Eccezione	Exception
+Ein Map-Schlüssel muss str, int oder bool sein, nicht {}	A map key must be str, int or bool, not {}	Una clave de mapa debe ser str, int o bool, no {}	Una chiave di mappa deve essere str, int o bool, non {}	Une clé de map doit être str, int ou bool, pas {}
 
 # modules and scripts (module.rs)
-import braucht den Pfad einer Datei (str), nicht {}	import needs the path of a file (str), not {}
-import: „{}“ ist kein Pfad einer Datei	import: “{}” is not the path of a file
-Zyklischer Import: {}	Circular import: {}
-Modul {}: sein Code wartet noch in await – import geht erst, wenn er fertig ist	Module {}: its code is still waiting in await – import works once it has finished
-Zu viele Module (mehr als {})	Too many modules (more than {})
-Modul {}: {}	Module {}: {}
-(Hauptprogramm)	(main program)
-Modul {}: lässt sich nicht übersetzen	Module {}: does not compile
-{} (und {} weitere Fehler)	{} (and {} more)
-Zu viele Skripte (mehr als {})	Too many scripts (more than {})
-lässt sich nicht binden	cannot be linked
+import braucht den Pfad einer Datei (str), nicht {}	import needs the path of a file (str), not {}	import necesita la ruta de un archivo (str), no {}	import richiede il percorso di un file (str), non {}	import demande le chemin d'un fichier (str), pas {}
+import: „{}“ ist kein Pfad einer Datei	import: “{}” is not the path of a file	import: «{}» no es la ruta de un archivo	import: «{}» non è il percorso di un file	import : « {} » n'est pas le chemin d'un fichier
+Zyklischer Import: {}	Circular import: {}	Importación circular: {}	Importazione circolare: {}	Importation circulaire : {}
+Modul {}: sein Code wartet noch in await – import geht erst, wenn er fertig ist	Module {}: its code is still waiting in await – import works once it has finished	Módulo {}: su código aún espera en await – import solo funciona cuando haya terminado	Modulo {}: il suo codice attende ancora in await – import funziona solo quando ha finito	Module {} : son code attend encore dans await – import ne fonctionne qu'une fois qu'il a terminé
+Zu viele Module (mehr als {})	Too many modules (more than {})	Demasiados módulos (más de {})	Troppi moduli (più di {})	Trop de modules (plus de {})
+Modul {}: {}	Module {}: {}	Módulo {}: {}	Modulo {}: {}	Module {} : {}
+(Hauptprogramm)	(main program)	(programa principal)	(programma principale)	(programme principal)
+Modul {}: lässt sich nicht übersetzen	Module {}: does not compile	Módulo {}: no se puede compilar	Modulo {}: non si può compilare	Module {} : ne se compile pas
+{} (und {} weitere Fehler)	{} (and {} more)	{} (más otros errores: {})	{} (altri errori: {})	{} (autres erreurs : {})
+Zu viele Skripte (mehr als {})	Too many scripts (more than {})	Demasiados scripts (más de {})	Troppi script (più di {})	Trop de scripts (plus de {})
+lässt sich nicht binden	cannot be linked	no se puede enlazar	non si può collegare	ne peut pas être lié
 
 # await and promises (task.rs)
-await kann in einem Rückruf, den eine Funktion aufruft (list.map, list.sort, eine Funktion des Hosts), nicht warten: der Wert steht noch aus – warte außerhalb, etwa in einer for-Schleife	await cannot wait in a callback that a function calls (list.map, list.sort, a host function): the value is still pending – wait outside, for example in a for loop
-Der Aufruf wurde abgebrochen	The call was cancelled
+await kann in einem Rückruf, den eine Funktion aufruft (list.map, list.sort, eine Funktion des Hosts), nicht warten: der Wert steht noch aus – warte außerhalb, etwa in einer for-Schleife	await cannot wait in a callback that a function calls (list.map, list.sort, a host function): the value is still pending – wait outside, for example in a for loop	await no puede esperar en un callback que llama una función (list.map, list.sort, una función del host): el valor aún está pendiente – espera fuera, por ejemplo en un bucle for	await non può attendere in una callback chiamata da una funzione (list.map, list.sort, una funzione dell'host): il valore è ancora in sospeso – attendi fuori, per esempio in un ciclo for	await ne peut pas attendre dans un rappel qu'appelle une fonction (list.map, list.sort, une fonction de l'hôte) : la valeur est encore en attente – attendez à l'extérieur, par exemple dans une boucle for
+Der Aufruf wurde abgebrochen	The call was cancelled	La llamada se canceló	La chiamata è stata annullata	L'appel a été annulé
 
 # the standard library (stdlib.rs)
-{}: {} muss {} sein, nicht {}	{}: {} must be {}, not {}
-{}: {} muss eine Funktion sein, nicht {}	{}: {} must be a function, not {}
-eine Zahl	a number
-{}: Ein Map-Schlüssel muss str, int oder bool sein, nicht {}	{}: a map key must be str, int or bool, not {}
-Unbekannte Funktion	Unknown function
-{}: base muss zwischen 2 und 36 liegen, nicht {}	{}: base must be between 2 and 36, not {}
-bytes: {} ist kein Byte (0 bis 255)	bytes: {} is not a byte (0 to 255)
-bytes: Ein Byte muss int sein, nicht {}	bytes: a byte must be int, not {}
-bytes braucht str, list, bytes oder Bytes als int, nicht {}	bytes needs str, list, bytes or single bytes as int, not {}
-{}: {} ist keine Hex-Ziffer (Index {})	{}: {} is not a hex digit (index {})
-{}: Die Zahl der Hex-Ziffern ist ungerade	{}: the number of hex digits is odd
-{}: Die Bytes sind kein gültiges UTF-8 (ab Index {})	{}: the bytes are not valid UTF-8 (from index {})
-{} braucht mindestens einen Wert	{} needs at least one value
-eine Zahl (nicht nan)	a number (not nan)
-{}: lo ist größer als hi	{}: lo is greater than hi
-Annahme verletzt	Assertion failed
-Annahme verletzt: {}	Assertion failed: {}
-erwartet {}, ist {}	expected {}, got {}
+{}: {} muss {} sein, nicht {}	{}: {} must be {}, not {}	{}: {} debe ser {}, no {}	{}: {} deve essere {}, non {}	{} : {} doit être {}, pas {}
+{}: {} muss eine Funktion sein, nicht {}	{}: {} must be a function, not {}	{}: {} debe ser una función, no {}	{}: {} deve essere una funzione, non {}	{} : {} doit être une fonction, pas {}
+eine Zahl	a number	un número	un numero	un nombre
+{}: Ein Map-Schlüssel muss str, int oder bool sein, nicht {}	{}: a map key must be str, int or bool, not {}	{}: una clave de mapa debe ser str, int o bool, no {}	{}: una chiave di mappa deve essere str, int o bool, non {}	{} : une clé de map doit être str, int ou bool, pas {}
+Unbekannte Funktion	Unknown function	Función desconocida	Funzione sconosciuta	Fonction inconnue
+{}: base muss zwischen 2 und 36 liegen, nicht {}	{}: base must be between 2 and 36, not {}	{}: base debe estar entre 2 y 36, no {}	{}: base deve essere tra 2 e 36, non {}	{} : base doit être entre 2 et 36, pas {}
+bytes: {} ist kein Byte (0 bis 255)	bytes: {} is not a byte (0 to 255)	bytes: {} no es un byte (0 a 255)	bytes: {} non è un byte (da 0 a 255)	bytes : {} n'est pas un octet (0 à 255)
+bytes: Ein Byte muss int sein, nicht {}	bytes: a byte must be int, not {}	bytes: un byte debe ser int, no {}	bytes: un byte deve essere int, non {}	bytes : un octet doit être int, pas {}
+bytes braucht str, list, bytes oder Bytes als int, nicht {}	bytes needs str, list, bytes or single bytes as int, not {}	bytes necesita str, list, bytes o bytes sueltos como int, no {}	bytes richiede str, list, bytes o singoli byte come int, non {}	bytes demande str, list, bytes ou des octets isolés en int, pas {}
+{}: {} ist keine Hex-Ziffer (Index {})	{}: {} is not a hex digit (index {})	{}: {} no es un dígito hexadecimal (índice {})	{}: {} non è una cifra esadecimale (indice {})	{} : {} n'est pas un chiffre hexadécimal (index {})
+{}: Die Zahl der Hex-Ziffern ist ungerade	{}: the number of hex digits is odd	{}: el número de dígitos hexadecimales es impar	{}: il numero di cifre esadecimali è dispari	{} : le nombre de chiffres hexadécimaux est impair
+{}: Die Bytes sind kein gültiges UTF-8 (ab Index {})	{}: the bytes are not valid UTF-8 (from index {})	{}: los bytes no son UTF-8 válido (desde el índice {})	{}: i byte non sono UTF-8 valido (dall'indice {})	{} : les octets ne sont pas de l'UTF-8 valide (à partir de l'index {})
+{} braucht mindestens einen Wert	{} needs at least one value	{} necesita al menos un valor	{} richiede almeno un valore	{} demande au moins une valeur
+eine Zahl (nicht nan)	a number (not nan)	un número (no nan)	un numero (non nan)	un nombre (pas nan)
+{}: lo ist größer als hi	{}: lo is greater than hi	{}: lo es mayor que hi	{}: lo è maggiore di hi	{} : lo est plus grand que hi
+Annahme verletzt	Assertion failed	Aserción fallida	Asserzione non riuscita	Échec de l'assertion
+Annahme verletzt: {}	Assertion failed: {}	Aserción fallida: {}	Asserzione non riuscita: {}	Échec de l'assertion : {}
+erwartet {}, ist {}	expected {}, got {}	se esperaba {}, es {}	atteso {}, ottenuto {}	attendu {}, obtenu {}
 
 # str (strlib.rs)
-{}: n muss mindestens 1 sein, nicht {}	{}: n must be at least 1, not {}
-{}: n muss mindestens 0 sein, nicht {}	{}: n must be at least 0, not {}
-{}: Index {} liegt außerhalb des Textes (Länge {})	{}: index {} is outside the string (length {})
-{}: {} ist kein gültiges Zeichen	{}: {} is not a valid character
-str.format: {{:{}}} braucht int, nicht {}	str.format: {{:{}}} needs int, not {}
-str.format: {{:{}}} braucht eine Zahl, nicht {}	str.format: {{:{}}} needs a number, not {}
-str.format: Ungültige Formatangabe {{:{}}}	str.format: invalid format spec {{:{}}}
-{}: Nach {{ fehlt die schließende }}	{}: the closing }} is missing after {{
-{}: Es gibt kein Argument {}	{}: there is no argument {}
-{}: Die Map hat kein Feld {}	{}: the map has no field {}
-nichts	nothing
-{}: Für {{{}}} muss das erste Argument eine Map sein, nicht {}	{}: {{{}}} needs a map as the first argument, not {}
-{}: Eine }} ohne öffnende {{	{}: a }} without an opening {{
+{}: n muss mindestens 1 sein, nicht {}	{}: n must be at least 1, not {}	{}: n debe ser al menos 1, no {}	{}: n deve essere almeno 1, non {}	{} : n doit valoir au moins 1, pas {}
+{}: n muss mindestens 0 sein, nicht {}	{}: n must be at least 0, not {}	{}: n debe ser al menos 0, no {}	{}: n deve essere almeno 0, non {}	{} : n doit valoir au moins 0, pas {}
+{}: Index {} liegt außerhalb des Textes (Länge {})	{}: index {} is outside the string (length {})	{}: el índice {} está fuera del texto (longitud {})	{}: l'indice {} è fuori dal testo (lunghezza {})	{} : l'index {} est hors du texte (longueur {})
+{}: {} ist kein gültiges Zeichen	{}: {} is not a valid character	{}: {} no es un carácter válido	{}: {} non è un carattere valido	{} : {} n'est pas un caractère valide
+str.format: {{:{}}} braucht int, nicht {}	str.format: {{:{}}} needs int, not {}	str.format: {{:{}}} necesita int, no {}	str.format: {{:{}}} richiede int, non {}	str.format : {{:{}}} demande int, pas {}
+str.format: {{:{}}} braucht eine Zahl, nicht {}	str.format: {{:{}}} needs a number, not {}	str.format: {{:{}}} necesita un número, no {}	str.format: {{:{}}} richiede un numero, non {}	str.format : {{:{}}} demande un nombre, pas {}
+str.format: Ungültige Formatangabe {{:{}}}	str.format: invalid format spec {{:{}}}	str.format: especificación de formato no válida {{:{}}}	str.format: specifica di formato non valida {{:{}}}	str.format : spécification de format non valide {{:{}}}
+{}: Nach {{ fehlt die schließende }}	{}: the closing }} is missing after {{	{}: falta el }} de cierre después de {{	{}: manca la }} di chiusura dopo {{	{} : il manque le }} fermant après {{
+{}: Es gibt kein Argument {}	{}: there is no argument {}	{}: no hay ningún argumento {}	{}: non c'è nessun argomento {}	{} : il n'y a pas d'argument {}
+{}: Die Map hat kein Feld {}	{}: the map has no field {}	{}: el mapa no tiene el campo {}	{}: la mappa non ha il campo {}	{} : la map n'a pas de champ {}
+nichts	nothing	nada	niente	rien
+{}: Für {{{}}} muss das erste Argument eine Map sein, nicht {}	{}: {{{}}} needs a map as the first argument, not {}	{}: {{{}}} necesita un mapa como primer argumento, no {}	{}: {{{}}} richiede una mappa come primo argomento, non {}	{} : {{{}}} demande une map comme premier argument, pas {}
+{}: Eine }} ohne öffnende {{	{}: a }} without an opening {{	{}: una }} sin {{ de apertura	{}: una }} senza {{ di apertura	{} : une }} sans {{ ouvrante
 
 # list (listlib.rs)
-{}: Index {} liegt außerhalb der Liste (Länge {})	{}: index {} is outside the list (length {})
-{}: Eine leere Liste braucht einen Startwert (init)	{}: an empty list needs a start value (init)
-list.sort: {} und {} lassen sich nicht vergleichen – gib eine Vergleichsfunktion an	list.sort: {} and {} cannot be compared – give a comparison function
-list.sort: cmp muss eine Zahl oder bool zurückgeben, nicht {}	list.sort: cmp must return a number or bool, not {}
-{}: {} muss endlich sein, nicht {}	{}: {} must be finite, not {}
-{}: step darf nicht 0 sein	{}: step must not be 0
-{}: n darf nicht negativ sein, nicht {}	{}: n must not be negative ({})
+{}: Index {} liegt außerhalb der Liste (Länge {})	{}: index {} is outside the list (length {})	{}: el índice {} está fuera de la lista (longitud {})	{}: l'indice {} è fuori dalla lista (lunghezza {})	{} : l'index {} est hors de la liste (longueur {})
+{}: Eine leere Liste braucht einen Startwert (init)	{}: an empty list needs a start value (init)	{}: una lista vacía necesita un valor inicial (init)	{}: una lista vuota richiede un valore iniziale (init)	{} : une liste vide demande une valeur de départ (init)
+list.sort: {} und {} lassen sich nicht vergleichen – gib eine Vergleichsfunktion an	list.sort: {} and {} cannot be compared – give a comparison function	list.sort: {} y {} no se pueden comparar – indica una función de comparación	list.sort: {} e {} non si possono confrontare – indica una funzione di confronto	list.sort : {} et {} ne peuvent pas être comparés – indiquez une fonction de comparaison
+list.sort: cmp muss eine Zahl oder bool zurückgeben, nicht {}	list.sort: cmp must return a number or bool, not {}	list.sort: cmp debe devolver un número o bool, no {}	list.sort: cmp deve restituire un numero o bool, non {}	list.sort : cmp doit renvoyer un nombre ou bool, pas {}
+{}: {} muss endlich sein, nicht {}	{}: {} must be finite, not {}	{}: {} debe ser finito, no {}	{}: {} deve essere finito, non {}	{} : {} doit être fini, pas {}
+{}: step darf nicht 0 sein	{}: step must not be 0	{}: step no puede ser 0	{}: step non può essere 0	{} : step ne doit pas valoir 0
+{}: n darf nicht negativ sein, nicht {}	{}: n must not be negative ({})	{}: n no puede ser negativo ({})	{}: n non può essere negativo ({})	{} : n ne doit pas être négatif ({})
 
 # json (jsonlib.rs)
-json.encode: Die Daten sind zu tief verschachtelt (mehr als {} Ebenen)	json.encode: the data is nested too deeply (more than {} levels)
-json.encode: {} lässt sich nicht als JSON darstellen	json.encode: {} cannot be written as JSON
-json.encode: bytes lassen sich nicht als JSON darstellen – erst b.hex() oder b.text()	json.encode: bytes cannot be written as JSON – use b.hex() or b.text() first
-json.encode: Funktionen lassen sich nicht als JSON darstellen	json.encode: functions cannot be written as JSON
-json.encode: {} (ein Objekt des Hosts) lässt sich nicht als JSON darstellen	json.encode: {} (a host object) cannot be written as JSON
-json.encode: Der Schlüssel "{}" kommt doppelt vor	json.encode: the key "{}" appears twice
-json.encode: Die Daten enthalten sich selbst	json.encode: the data contains itself
-json.encode: indent muss zwischen 0 und 8 liegen, nicht {}	json.encode: indent must be between 0 and 8, not {}
-Der Text ist kein gültiges UTF-8	The text is not valid UTF-8
-Nach dem Wert folgt noch etwas	Something follows after the value
-Die Daten sind zu tief verschachtelt (mehr als 64 Ebenen)	The data is nested too deeply (more than 64 levels)
-Hier fehlt ein Wert	Expected a value
-Unbekanntes Wort (erlaubt sind true, false und null)	Unknown word (allowed are true, false and null)
-Ungültige Zahl	Invalid number
-Die Zahl ist zu lang	The number is too long
-Ungültige Escape-Sequenz	Invalid escape sequence
-Ungültiges \u-Zeichen (ein Surrogat ohne Partner)	Invalid \u character (a surrogate without its partner)
-Ein Steuerzeichen im Text muss als Escape-Sequenz stehen	A control character in a string must be written as an escape sequence
-Der Text endet ohne schließendes "	The string ends without a closing "
-Hier fehlt ein Schlüssel in Anführungszeichen	Expected a key in quotes
-Hier fehlt ein Komma oder eine schließende Klammer	Expected a comma or a closing bracket
-Hier fehlt ein Doppelpunkt	Expected a colon
-Der Schlüssel kommt doppelt vor	The key appears twice
-Ungültiges JSON	Invalid JSON
-json.decode: {} (Zeile {}, Spalte {})	json.decode: {} (line {}, column {})
-str oder bytes	str or bytes
+json.encode: Die Daten sind zu tief verschachtelt (mehr als {} Ebenen)	json.encode: the data is nested too deeply (more than {} levels)	json.encode: los datos están anidados demasiado profundo (más de {} niveles)	json.encode: i dati sono annidati troppo in profondità (più di {} livelli)	json.encode : les données sont imbriquées trop profondément (plus de {} niveaux)
+json.encode: {} lässt sich nicht als JSON darstellen	json.encode: {} cannot be written as JSON	json.encode: {} no se puede escribir como JSON	json.encode: {} non si può scrivere come JSON	json.encode : {} ne peut pas s'écrire en JSON
+json.encode: bytes lassen sich nicht als JSON darstellen – erst b.hex() oder b.text()	json.encode: bytes cannot be written as JSON – use b.hex() or b.text() first	json.encode: bytes no se puede escribir como JSON – primero b.hex() o b.text()	json.encode: bytes non si può scrivere come JSON – prima b.hex() o b.text()	json.encode : bytes ne peut pas s'écrire en JSON – d'abord b.hex() ou b.text()
+json.encode: Funktionen lassen sich nicht als JSON darstellen	json.encode: functions cannot be written as JSON	json.encode: las funciones no se pueden escribir como JSON	json.encode: le funzioni non si possono scrivere come JSON	json.encode : les fonctions ne peuvent pas s'écrire en JSON
+json.encode: {} (ein Objekt des Hosts) lässt sich nicht als JSON darstellen	json.encode: {} (a host object) cannot be written as JSON	json.encode: {} (un objeto del host) no se puede escribir como JSON	json.encode: {} (un oggetto dell'host) non si può scrivere come JSON	json.encode : {} (un objet de l'hôte) ne peut pas s'écrire en JSON
+json.encode: Der Schlüssel "{}" kommt doppelt vor	json.encode: the key "{}" appears twice	json.encode: la clave "{}" aparece dos veces	json.encode: la chiave "{}" compare due volte	json.encode : la clé "{}" apparaît deux fois
+json.encode: Die Daten enthalten sich selbst	json.encode: the data contains itself	json.encode: los datos se contienen a sí mismos	json.encode: i dati contengono se stessi	json.encode : les données se contiennent elles-mêmes
+json.encode: indent muss zwischen 0 und 8 liegen, nicht {}	json.encode: indent must be between 0 and 8, not {}	json.encode: indent debe estar entre 0 y 8, no {}	json.encode: indent deve essere tra 0 e 8, non {}	json.encode : indent doit être entre 0 et 8, pas {}
+Der Text ist kein gültiges UTF-8	The text is not valid UTF-8	El texto no es UTF-8 válido	Il testo non è UTF-8 valido	Le texte n'est pas de l'UTF-8 valide
+Nach dem Wert folgt noch etwas	Something follows after the value	Hay algo más después del valor	C'è ancora qualcosa dopo il valore	Il reste quelque chose après la valeur
+Die Daten sind zu tief verschachtelt (mehr als 64 Ebenen)	The data is nested too deeply (more than 64 levels)	Los datos están anidados demasiado profundo (más de 64 niveles)	I dati sono annidati troppo in profondità (più di 64 livelli)	Les données sont imbriquées trop profondément (plus de 64 niveaux)
+Hier fehlt ein Wert	Expected a value	Falta un valor	Manca un valore	Il manque une valeur
+Unbekanntes Wort (erlaubt sind true, false und null)	Unknown word (allowed are true, false and null)	Palabra desconocida (se permiten true, false y null)	Parola sconosciuta (sono ammessi true, false e null)	Mot inconnu (true, false et null sont autorisés)
+Ungültige Zahl	Invalid number	Número no válido	Numero non valido	Nombre non valide
+Die Zahl ist zu lang	The number is too long	El número es demasiado largo	Il numero è troppo lungo	Le nombre est trop long
+Ungültige Escape-Sequenz	Invalid escape sequence	Secuencia de escape no válida	Sequenza di escape non valida	Séquence d'échappement non valide
+Ungültiges \u-Zeichen (ein Surrogat ohne Partner)	Invalid \u character (a surrogate without its partner)	Carácter \u no válido (un sustituto sin su pareja)	Carattere \u non valido (un surrogato senza il suo partner)	Caractère \u non valide (un substitut sans son partenaire)
+Ein Steuerzeichen im Text muss als Escape-Sequenz stehen	A control character in a string must be written as an escape sequence	Un carácter de control en una cadena debe escribirse como secuencia de escape	Un carattere di controllo in una stringa va scritto come sequenza di escape	Un caractère de contrôle dans une chaîne doit s'écrire en séquence d'échappement
+Der Text endet ohne schließendes "	The string ends without a closing "	La cadena termina sin " de cierre	La stringa finisce senza " di chiusura	La chaîne se termine sans " fermant
+Hier fehlt ein Schlüssel in Anführungszeichen	Expected a key in quotes	Falta una clave entre comillas	Manca una chiave tra virgolette	Il manque une clé entre guillemets
+Hier fehlt ein Komma oder eine schließende Klammer	Expected a comma or a closing bracket	Falta una coma o un delimitador de cierre	Manca una virgola o una parentesi di chiusura	Il manque une virgule ou un délimiteur fermant
+Hier fehlt ein Doppelpunkt	Expected a colon	Faltan los dos puntos	Mancano i due punti	Il manque un deux-points
+Der Schlüssel kommt doppelt vor	The key appears twice	La clave aparece dos veces	La chiave compare due volte	La clé apparaît deux fois
+Ungültiges JSON	Invalid JSON	JSON no válido	JSON non valido	JSON non valide
+json.decode: {} (Zeile {}, Spalte {})	json.decode: {} (line {}, column {})	json.decode: {} (línea {}, columna {})	json.decode: {} (riga {}, colonna {})	json.decode : {} (ligne {}, colonne {})
+str oder bytes	str or bytes	str o bytes	str o bytes	str ou bytes
 
 # the debugger (debug.rs)
-Erwartet wird genau ein Ausdruck	Exactly one expression is expected
-Im Ausdruck gehen keine Aufrufe außer len, str, type, int und float	The expression allows no calls except len, str, type, int and float
-Diesen Aufruf gibt es nicht	This call does not exist
-abgelehnt: {}	rejected: {}
-Der Wert steht noch aus – im Ausdruck wartet await nicht	The value is still pending – await does not wait in the expression
-{}.{}: Eigenschaften des Hosts liest der Ausdruck nicht	{}.{}: the expression does not read host properties
-Listen aus einer Schleife rechnet der Ausdruck nicht	The expression does not compute lists from a loop
+Erwartet wird genau ein Ausdruck	Exactly one expression is expected	Se espera exactamente una expresión	È attesa esattamente un'espressione	Une seule expression est attendue
+Im Ausdruck gehen keine Aufrufe außer len, str, type, int und float	The expression allows no calls except len, str, type, int and float	La expresión no admite llamadas salvo len, str, type, int y float	L'espressione non ammette chiamate tranne len, str, type, int e float	L'expression n'admet aucun appel sauf len, str, type, int et float
+Diesen Aufruf gibt es nicht	This call does not exist	Esta llamada no existe	Questa chiamata non esiste	Cet appel n'existe pas
+abgelehnt: {}	rejected: {}	rechazado: {}	rifiutato: {}	rejeté : {}
+Der Wert steht noch aus – im Ausdruck wartet await nicht	The value is still pending – await does not wait in the expression	El valor aún está pendiente – en la expresión await no espera	Il valore è ancora in sospeso – nell'espressione await non attende	La valeur est encore en attente – dans l'expression, await n'attend pas
+{}.{}: Eigenschaften des Hosts liest der Ausdruck nicht	{}.{}: the expression does not read host properties	{}.{}: la expresión no lee propiedades del host	{}.{}: l'espressione non legge le proprietà dell'host	{}.{} : l'expression ne lit pas les propriétés de l'hôte
+Listen aus einer Schleife rechnet der Ausdruck nicht	The expression does not compute lists from a loop	La expresión no calcula listas creadas con un bucle	L'espressione non calcola liste create da un ciclo	L'expression ne calcule pas les listes construites par une boucle
 
 # the formatter (fmt.rs)
-Der Formatierer hätte die Bedeutung des Skripts geändert; es bleibt, wie es ist	The formatter would have changed what the script means; it stays as it is
+Der Formatierer hätte die Bedeutung des Skripts geändert; es bleibt, wie es ist	The formatter would have changed what the script means; it stays as it is	El formateador habría cambiado el significado del script; se queda como está	Il formattatore avrebbe cambiato il significato dello script; resta com'è	La mise en forme aurait changé le sens du script ; il reste tel quel
 
 # a host's description and the object catalogue (api.rs)
-{} wurde entfernt	{} was removed
-{} wurde entfernt – nimm {}	{} was removed – use {}
-Funktion	Function
-Wert	Value
-Namensraum	Namespace
-Typ	Type
-Werttyp	Value type
-Eigenschaft	Property
-Methode	Method
-Ereignis	Event
-Operator	Operator
-{}: {} vor den benannten, nimmt aber höchstens {}	{}: {} before the named ones, but takes at most {}
-{}: der Parameter {} fehlt	{}: the parameter {} is missing
-kein Argument	no arguments
-1 Argument	1 argument
-{} Argumente	{} arguments
-{}: {}, nimmt aber keine	{}: {}, but takes none
-{}: {}, nimmt aber höchstens {} ({})	{}: {}, but takes at most {} ({})
-{}: {}, braucht aber mindestens {} ({})	{}: {}, but needs at least {} ({})
-{}: ohne Argumente passt keine Form ({})	{}: no form fits without arguments ({})
-{}: 1 Argument passt zu keiner Form ({})	{}: 1 argument fits no form ({})
-{}: {} Argumente passen zu keiner Form ({})	{}: {} arguments fit no form ({})
-{}: unbekannter Typ {}	{}: unknown type {}
-{}: ...{} muss der letzte Parameter sein	{}: ...{} must be the last parameter
-{}: die Form {} kommt zweimal vor	{}: the form {} appears twice
-{}: der Name kommt zweimal vor	{}: the name appears twice
-{}: ist als entfernt angegeben und zugleich beschrieben	{}: is marked as removed and described at the same time
-{}: der Typ kommt zweimal vor	{}: the type appears twice
-{}: ein Name der Sprache, kein Typ des Hosts	{}: a name of the language, not a host type
-{}.{}: die Form {} kommt zweimal vor	{}.{}: the form {} appears twice
-{}.{}: der Name kommt zweimal vor	{}.{}: the name appears twice
-{}.{}: on und off sind die Ereignisse der VM	{}.{}: on and off are reserved for the VM's events
-{}.{}: ist als entfernt angegeben und zugleich beschrieben	{}.{}: is marked as removed and described at the same time
-{} Ereignis {}	{} event {}
-{}: keiner der Operanden ist {}	{}: neither operand is {}
-Objektkatalog	Object catalogue
-Globale Namen	Global names
-Typen	Types
-Werttyp: == vergleicht die Werte	value type: == compares the values
-Eigenschaften	Properties
-Methoden	Methods
-Ereignisse (obj.on(name, fn(e) { .. }))	Events (obj.on(name, fn(e) { .. }))
-Operatoren	Operators
+{} wurde entfernt	{} was removed	{} se ha eliminado	{} è stato rimosso	{} a été supprimé
+{} wurde entfernt – nimm {}	{} was removed – use {}	{} se ha eliminado – usa {}	{} è stato rimosso – usa {}	{} a été supprimé – utilisez {}
+Funktion	Function	Función	Funzione	Fonction
+Wert	Value	Valor	Valore	Valeur
+Namensraum	Namespace	Espacio de nombres	Spazio dei nomi	Espace de noms
+Typ	Type	Tipo	Tipo	Type
+Werttyp	Value type	Tipo de valor	Tipo valore	Type valeur
+Eigenschaft	Property	Propiedad	Proprietà	Propriété
+Methode	Method	Método	Metodo	Méthode
+Ereignis	Event	Evento	Evento	Événement
+Operator	Operator	Operador	Operatore	Opérateur
+{}: {} vor den benannten, nimmt aber höchstens {}	{}: {} before the named ones, but takes at most {}	{}: {} antes de los que llevan nombre, pero acepta como máximo {}	{}: {} prima di quelli con nome, ma ne accetta al massimo {}	{} : {} avant les arguments nommés, mais en accepte au plus {}
+{}: der Parameter {} fehlt	{}: the parameter {} is missing	{}: falta el parámetro {}	{}: manca il parametro {}	{} : il manque le paramètre {}
+kein Argument	no arguments	ningún argumento	nessun argomento	aucun argument
+1 Argument	1 argument	1 argumento	1 argomento	1 argument
+{} Argumente	{} arguments	{} argumentos	{} argomenti	{} arguments
+{}: {}, nimmt aber keine	{}: {}, but takes none	{}: {}, pero no acepta ninguno	{}: {}, ma non ne accetta nessuno	{} : {}, mais n'en accepte aucun
+{}: {}, nimmt aber höchstens {} ({})	{}: {}, but takes at most {} ({})	{}: {}, pero acepta como máximo {} ({})	{}: {}, ma ne accetta al massimo {} ({})	{} : {}, mais en accepte au plus {} ({})
+{}: {}, braucht aber mindestens {} ({})	{}: {}, but needs at least {} ({})	{}: {}, pero necesita al menos {} ({})	{}: {}, ma ne richiede almeno {} ({})	{} : {}, mais en demande au moins {} ({})
+{}: ohne Argumente passt keine Form ({})	{}: no form fits without arguments ({})	{}: sin argumentos no encaja ninguna firma ({})	{}: senza argomenti non corrisponde nessuna firma ({})	{} : sans argument, aucune signature ne correspond ({})
+{}: 1 Argument passt zu keiner Form ({})	{}: 1 argument fits no form ({})	{}: 1 argumento no encaja con ninguna firma ({})	{}: 1 argomento non corrisponde a nessuna firma ({})	{} : 1 argument ne correspond à aucune signature ({})
+{}: {} Argumente passen zu keiner Form ({})	{}: {} arguments fit no form ({})	{}: {} argumentos no encajan con ninguna firma ({})	{}: {} argomenti non corrispondono a nessuna firma ({})	{} : {} arguments ne correspondent à aucune signature ({})
+{}: unbekannter Typ {}	{}: unknown type {}	{}: tipo desconocido {}	{}: tipo sconosciuto {}	{} : type inconnu {}
+{}: ...{} muss der letzte Parameter sein	{}: ...{} must be the last parameter	{}: ...{} debe ser el último parámetro	{}: ...{} deve essere l'ultimo parametro	{} : ...{} doit être le dernier paramètre
+{}: die Form {} kommt zweimal vor	{}: the form {} appears twice	{}: la firma {} aparece dos veces	{}: la firma {} compare due volte	{} : la signature {} apparaît deux fois
+{}: der Name kommt zweimal vor	{}: the name appears twice	{}: el nombre aparece dos veces	{}: il nome compare due volte	{} : le nom apparaît deux fois
+{}: ist als entfernt angegeben und zugleich beschrieben	{}: is marked as removed and described at the same time	{}: está marcado como eliminado y a la vez descrito	{}: è indicato come rimosso e allo stesso tempo descritto	{} : est marqué comme supprimé et décrit en même temps
+{}: der Typ kommt zweimal vor	{}: the type appears twice	{}: el tipo aparece dos veces	{}: il tipo compare due volte	{} : le type apparaît deux fois
+{}: ein Name der Sprache, kein Typ des Hosts	{}: a name of the language, not a host type	{}: un nombre del lenguaje, no un tipo del host	{}: un nome del linguaggio, non un tipo dell'host	{} : un nom du langage, pas un type de l'hôte
+{}.{}: die Form {} kommt zweimal vor	{}.{}: the form {} appears twice	{}.{}: la firma {} aparece dos veces	{}.{}: la firma {} compare due volte	{}.{} : la signature {} apparaît deux fois
+{}.{}: der Name kommt zweimal vor	{}.{}: the name appears twice	{}.{}: el nombre aparece dos veces	{}.{}: il nome compare due volte	{}.{} : le nom apparaît deux fois
+{}.{}: on und off sind die Ereignisse der VM	{}.{}: on and off are reserved for the VM's events	{}.{}: on y off están reservados a los eventos de la VM	{}.{}: on e off sono riservati agli eventi della VM	{}.{} : on et off sont réservés aux événements de la VM
+{}.{}: ist als entfernt angegeben und zugleich beschrieben	{}.{}: is marked as removed and described at the same time	{}.{}: está marcado como eliminado y a la vez descrito	{}.{}: è indicato come rimosso e allo stesso tempo descritto	{}.{} : est marqué comme supprimé et décrit en même temps
+{} Ereignis {}	{} event {}	evento {1} de {0}	evento {1} di {0}	événement {1} de {0}
+{}: keiner der Operanden ist {}	{}: neither operand is {}	{}: ninguno de los operandos es {}	{}: nessuno degli operandi è {}	{} : aucun des opérandes n'est {}
+Objektkatalog	Object catalogue	Catálogo de objetos	Catalogo oggetti	Catalogue d'objets
+Globale Namen	Global names	Nombres globales	Nomi globali	Noms globaux
+Typen	Types	Tipos	Tipi	Types
+Werttyp: == vergleicht die Werte	value type: == compares the values	tipo de valor: == compara los valores	tipo valore: == confronta i valori	type valeur : == compare les valeurs
+Eigenschaften	Properties	Propiedades	Proprietà	Propriétés
+Methoden	Methods	Métodos	Metodi	Méthodes
+Ereignisse (obj.on(name, fn(e) { .. }))	Events (obj.on(name, fn(e) { .. }))	Eventos (obj.on(name, fn(e) { .. }))	Eventi (obj.on(name, fn(e) { .. }))	Événements (obj.on(name, fn(e) { .. }))
+Operatoren	Operators	Operadores	Operatori	Opérateurs
 
 # the language services (ls.rs)
-globale Variable	Global variable
-lokale Variable	Local variable
-Parameter	Parameter
-Schleifenvariable	Loop variable
-Fehlervariable	Catch variable
-Modul	Module
-{} von {}	{} of {}
-„{}“ ist kein gültiger Name (Buchstaben, Ziffern und _, nicht vorn eine Ziffer)	“{}” is not a valid name (letters, digits and _, not starting with a digit)
-Umbenennen geht erst ohne Syntaxfehler (Zeile {}: {})	Renaming needs a script without syntax errors (line {}: {})
-Hier steht kein Name, der in diesem Skript deklariert ist	There is no name here that this script declares
-{} ist hier schon deklariert (Zeile {})	{} is already declared here (line {})
-{} lässt sich hier nicht verwenden	{} cannot be used here
-Der Name {} ist hier schon vergeben (Zeile {})	The name {} is already taken here (line {})
-{} ist in diesem Gültigkeitsbereich schon deklariert	{} is already declared in this scope
-Modul der Standardbibliothek	Standard library module
-Schlüsselwort	Keyword
-nur lesbar	read-only
-Ereignisse: {}	Events: {}
-Ruft f(e) bei jedem Ereignis event auf. {}	Calls f(e) on every event of that name. {}
-Nimmt f (ohne f: alle Funktionen) für event wieder weg. {}	Removes f (without f: all functions) from the event. {}
-Parameter von {}	Parameter of {}
-Namensraum des Hosts	Host namespace
-Name des Hosts	Host name
-eingebaut	Built-in
-Standardbibliothek	Standard library
-Eigenschaft von {}{}	Property of {}{}
-Methode von {}	Method of {}
-Ereignisse	Events
-{} aus {}	{} from {}
+globale Variable	Global variable	Variable global	Variabile globale	Variable globale
+lokale Variable	Local variable	Variable local	Variabile locale	Variable locale
+Parameter	Parameter	Parámetro	Parametro	Paramètre
+Schleifenvariable	Loop variable	Variable de bucle	Variabile di ciclo	Variable de boucle
+Fehlervariable	Catch variable	Variable de error	Variabile di errore	Variable d'erreur
+Modul	Module	Módulo	Modulo	Module
+{} von {}	{} of {}	{} de {}	{} di {}	{} de {}
+„{}“ ist kein gültiger Name (Buchstaben, Ziffern und _, nicht vorn eine Ziffer)	“{}” is not a valid name (letters, digits and _, not starting with a digit)	«{}» no es un nombre válido (letras, dígitos y _, sin un dígito al principio)	«{}» non è un nome valido (lettere, cifre e _, senza una cifra all'inizio)	« {} » n'est pas un nom valide (lettres, chiffres et _, sans chiffre au début)
+Umbenennen geht erst ohne Syntaxfehler (Zeile {}: {})	Renaming needs a script without syntax errors (line {}: {})	Para cambiar el nombre, el script no debe tener errores de sintaxis (línea {}: {})	Per rinominare, lo script non deve avere errori di sintassi (riga {}: {})	Pour renommer, le script ne doit pas contenir d'erreur de syntaxe (ligne {} : {})
+Hier steht kein Name, der in diesem Skript deklariert ist	There is no name here that this script declares	Aquí no hay ningún nombre declarado en este script	Qui non c'è nessun nome dichiarato in questo script	Il n'y a ici aucun nom déclaré dans ce script
+{} ist hier schon deklariert (Zeile {})	{} is already declared here (line {})	{} ya está declarado aquí (línea {})	{} è già dichiarato qui (riga {})	{} est déjà déclaré ici (ligne {})
+{} lässt sich hier nicht verwenden	{} cannot be used here	{} no se puede usar aquí	{} non si può usare qui	{} ne peut pas être utilisé ici
+Der Name {} ist hier schon vergeben (Zeile {})	The name {} is already taken here (line {})	El nombre {} ya está en uso aquí (línea {})	Il nome {} è già in uso qui (riga {})	Le nom {} est déjà pris ici (ligne {})
+{} ist in diesem Gültigkeitsbereich schon deklariert	{} is already declared in this scope	{} ya está declarado en este ámbito	{} è già dichiarato in questo ambito	{} est déjà déclaré dans cette portée
+Modul der Standardbibliothek	Standard library module	Módulo de la biblioteca estándar	Modulo della libreria standard	Module de la bibliothèque standard
+Schlüsselwort	Keyword	Palabra clave	Parola chiave	Mot-clé
+nur lesbar	read-only	solo lectura	sola lettura	lecture seule
+Ereignisse: {}	Events: {}	Eventos: {}	Eventi: {}	Événements : {}
+Ruft f(e) bei jedem Ereignis event auf. {}	Calls f(e) on every event of that name. {}	Llama a f(e) en cada evento con ese nombre. {}	Chiama f(e) a ogni evento con quel nome. {}	Appelle f(e) à chaque événement de ce nom. {}
+Nimmt f (ohne f: alle Funktionen) für event wieder weg. {}	Removes f (without f: all functions) from the event. {}	Quita f (sin f: todas las funciones) del evento. {}	Rimuove f (senza f: tutte le funzioni) dall'evento. {}	Retire f (sans f : toutes les fonctions) de l'événement. {}
+Parameter von {}	Parameter of {}	Parámetro de {}	Parametro di {}	Paramètre de {}
+Namensraum des Hosts	Host namespace	Espacio de nombres del host	Spazio dei nomi dell'host	Espace de noms de l'hôte
+Name des Hosts	Host name	Nombre del host	Nome dell'host	Nom de l'hôte
+eingebaut	Built-in	Integrado	Integrato	Intégré
+Standardbibliothek	Standard library	Biblioteca estándar	Libreria standard	Bibliothèque standard
+Eigenschaft von {}{}	Property of {}{}	Propiedad de {}{}	Proprietà di {}{}	Propriété de {}{}
+Methode von {}	Method of {}	Método de {}	Metodo di {}	Méthode de {}
+Ereignisse	Events	Eventos	Eventi	Événements
+{} aus {}	{} from {}	{} de {}	{} da {}	{} de {}
 
 # the language services with a description (lsapi.rs)
-{}.{} ist nur lesbar	{}.{} is read-only
-{} ist eine Methode von {}, keine Eigenschaft – mit Klammern: {}(..)	{} is a method of {}, not a property – with parentheses: {}(..)
-{} hat keine Ereignisse	{} has no events
-{} ist eine Eigenschaft von {}, keine Methode – ohne Klammern: .{}	{} is a property of {}, not a method – without parentheses: .{}
+{}.{} ist nur lesbar	{}.{} is read-only	{}.{} es de solo lectura	{}.{} è di sola lettura	{}.{} est en lecture seule
+{} ist eine Methode von {}, keine Eigenschaft – mit Klammern: {}(..)	{} is a method of {}, not a property – with parentheses: {}(..)	{} es un método de {}, no una propiedad – con paréntesis: {}(..)	{} è un metodo di {}, non una proprietà – con le parentesi: {}(..)	{} est une méthode de {}, pas une propriété – avec parenthèses : {}(..)
+{} hat keine Ereignisse	{} has no events	{} no tiene eventos	{} non ha eventi	{} n'a pas d'événements
+{} ist eine Eigenschaft von {}, keine Methode – ohne Klammern: .{}	{} is a property of {}, not a method – without parentheses: .{}	{} es una propiedad de {}, no un método – sin paréntesis: .{}	{} è una proprietà di {}, non un metodo – senza parentesi: .{}	{} est une propriété de {}, pas une méthode – sans parenthèses : .{}
 
 # the descriptions of the built-ins and the standard library (lsdoc.rs)
-Schreibt die Werte mit Leerzeichen dazwischen als eine Zeile in die Ausgabe.	Writes the values, separated by spaces, as one line to the output.
-Die Länge: Zeichen eines str, Bytes von bytes, Einträge einer list oder map.	The length: characters of a str, bytes of bytes, entries of a list or map.
-Der Typ als Text: nil, bool, int, float, str, bytes, list, map oder fn.	The type as text: nil, bool, int, float, str, bytes, list, map or fn.
-Der Wert als Text, wie print ihn schreibt.	The value as text, as print writes it.
-Eine ganze Zahl: schneidet einen float ab, liest Text wie "42" oder "0x1F".	An integer: truncates a float, reads text such as "42" or "0x1F".
-Der Wert als Gleitkommazahl (auch aus Text).	The value as a floating-point number (also from text).
-Neue Bytes: leer, aus Text (UTF-8), aus einer Liste von Zahlen oder aus einzelnen Zahlen.	New bytes: empty, from text (UTF-8), from a list of numbers or from single numbers.
-Lädt eine andere Datei einmal und gibt ihre obersten fns und lets als Map; Namen mit _ bleiben privat.	Loads another file once and gives its top-level fns and lets as a map; names starting with _ stay private.
-Wirft einen Fehler mit msg, wenn cond nicht wahr ist.	Throws an error with msg if cond is not true.
-Wirft einen Fehler, wenn a und b verschieden sind; Listen und Maps zählen nach ihrem Inhalt.	Throws an error if a and b differ; lists and maps are compared by their contents.
-Die Zahl der Zeichen.	The number of characters.
-Der Teil von start bis vor end (Zeichen); negative Werte zählen vom Ende.	The part from start up to before end (characters); negative values count from the end.
-Zerlegt den Text an sep in eine Liste, höchstens n Teile; ohne sep an Leerraum.	Splits the text at sep into a list of at most n parts; without sep at whitespace.
-Die Werte der Liste als ein Text, mit sep dazwischen.	The values of the list as one text, with sep between them.
-Ohne Leerraum an beiden Enden (oder ohne die Zeichen aus chars).	Without whitespace at both ends (or without the characters in chars).
-Ohne Leerraum am Anfang (oder ohne die Zeichen aus chars).	Without whitespace at the start (or without the characters in chars).
-Ohne Leerraum am Ende (oder ohne die Zeichen aus chars).	Without whitespace at the end (or without the characters in chars).
-Wo sub zuerst vorkommt (ab Zeichen from), nil wenn nirgends.	Where sub first occurs (from character from on), nil if nowhere.
-Wo sub zuletzt vorkommt, nil wenn nirgends.	Where sub last occurs, nil if nowhere.
-Ob sub im Text vorkommt.	Whether sub occurs in the text.
-Ob der Text mit p anfängt.	Whether the text starts with p.
-Ob der Text mit p aufhört.	Whether the text ends with p.
-Wie oft sub vorkommt, ohne Überlappung.	How often sub occurs, without overlap.
-Setzt to für from ein, überall oder nur n Mal.	Puts to in place of from, everywhere or only n times.
-Der Text in Großbuchstaben (ß wird SS).	The text in upper case (ß becomes SS).
-Der Text in Kleinbuchstaben.	The text in lower case.
-Der Text n Mal hintereinander.	The text n times in a row.
-Die Zeichen als Liste von Texten.	The characters as a list of texts.
-Der Text als bytes in UTF-8.	The text as bytes in UTF-8.
-Der Unicode-Wert des Zeichens an Stelle i (ohne i: des ersten).	The Unicode value of the character at position i (without i: of the first one).
-Ein Text aus den Zeichen mit diesen Unicode-Werten.	A text made of the characters with these Unicode values.
-Setzt die Argumente für {}, {0} oder {name} ein; nach einem Doppelpunkt Breite, Ausrichtung und Genauigkeit.	Puts the arguments in place of {}, {0} or {name}; after a colon, width, alignment and precision.
-Ein fester 32-Bit-Hash (FNV-1a) der UTF-8-Bytes, gleich auf jedem Rechner.	A fixed 32-bit hash (FNV-1a) of the UTF-8 bytes, the same on every machine.
-Die Zahl der Werte.	The number of values.
-Hängt die Werte hinten an.	Appends the values at the end.
-Nimmt den letzten Wert heraus und gibt ihn zurück (nil bei leerer Liste).	Removes the last value and returns it (nil for an empty list).
-Fügt x an Stelle i ein (0 bis len).	Inserts x at position i (0 to len).
-Nimmt den Wert an Stelle i heraus und gibt ihn zurück.	Removes the value at position i and returns it.
-Eine neue Liste von start bis vor end; negative Werte zählen vom Ende.	A new list from start up to before end; negative values count from the end.
-Dreht die Reihenfolge um (in der Liste selbst) und gibt sie zurück.	Reverses the order (in the list itself) and returns it.
-Sortiert stabil (in der Liste selbst); cmp(a, b) gibt eine Zahl oder true für a vor b.	Sorts stably (in the list itself); cmp(a, b) gives a number, or true for a before b.
-Eine neue Liste mit f(x) für jeden Wert.	A new list with f(x) for each value.
-Eine neue Liste mit den Werten, für die f(x) wahr ist.	A new list with the values for which f(x) is true.
-Faltet die Liste mit f(acc, x) zusammen, ab init (ohne init: ab dem ersten Wert).	Folds the list with f(acc, x), starting at init (without init: at the first value).
-Ob x in der Liste steht (Vergleich mit ==).	Whether x is in the list (compared with ==).
-Die erste Stelle von x, nil wenn es fehlt.	The first position of x, nil if it is missing.
-Die Werte als ein Text, mit sep dazwischen.	The values as one text, with sep between them.
-Eine neue Liste start, start + step, … bis vor end (step 1, auch negativ); list.range(n) zählt von 0 bis n - 1. Ganze Zahlen bleiben ganz.	A new list start, start + step, … up to before end (step 1, also negative); list.range(n) counts from 0 to n - 1. Integers stay integers.
-Eine neue Liste von n Kommazahlen, gleichmäßig verteilt von start bis end (beide dabei).	A new list of n floats, evenly spread from start to end (both included).
-Die Zahl der Einträge.	The number of entries.
-Die Schlüssel als Liste, in der Reihenfolge des Einfügens.	The keys as a list, in insertion order.
-Die Werte als Liste, in der Reihenfolge des Einfügens.	The values as a list, in insertion order.
-Die Einträge als Liste von [Schlüssel, Wert].	The entries as a list of [key, value].
-Ob es den Schlüssel k gibt.	Whether the key k exists.
-Der Wert zu k, default wenn der Schlüssel fehlt.	The value for k, default if the key is missing.
-Entfernt den Eintrag zu k; ob es ihn gab.	Removes the entry for k; whether it existed.
-Eine neue Map mit den Einträgen aller Maps; spätere Werte gewinnen.	A new map with the entries of all maps; later values win.
-Die Zahl der Bytes.	The number of bytes.
-Die Bytes von start bis vor end; negative Werte zählen vom Ende.	The bytes from start up to before end; negative values count from the end.
-Die Bytes als Hex-Text.	The bytes as hex text.
-Bytes aus einem Hex-Text.	Bytes from a hex text.
-Die Bytes als Text (UTF-8); lossy ersetzt ungültige Folgen statt zu werfen.	The bytes as text (UTF-8); lossy replaces invalid sequences instead of throwing.
-Ein fester 32-Bit-Hash (FNV-1a) der Bytes.	A fixed 32-bit hash (FNV-1a) of the bytes.
-Der Betrag (ein int bleibt ein int).	The absolute value (an int stays an int).
-Der kleinste der Werte (oder einer Liste).	The smallest of the values (or of a list).
-Der größte der Werte (oder einer Liste).	The largest of the values (or of a list).
-x begrenzt auf lo bis hi.	x clamped to the range lo to hi.
-Abgerundet auf eine ganze Zahl.	Rounded down to an integer.
-Aufgerundet auf eine ganze Zahl.	Rounded up to an integer.
-Gerundet, Hälften weg von der Null.	Rounded, halves away from zero.
-Die Nachkommastellen abgeschnitten.	With the fractional part cut off.
-Die Quadratwurzel.	The square root.
-x hoch y.	x to the power of y.
-e hoch x.	e to the power of x.
-Der natürliche Logarithmus.	The natural logarithm.
-Der Logarithmus zur Basis 2.	The logarithm to base 2.
-Der Logarithmus zur Basis 10.	The logarithm to base 10.
-Der Sinus (x im Bogenmaß).	The sine (x in radians).
-Der Kosinus (x im Bogenmaß).	The cosine (x in radians).
-Der Tangens (x im Bogenmaß).	The tangent (x in radians).
-Der Arkussinus im Bogenmaß, von -π/2 bis π/2; nan außerhalb von -1 bis 1.	The arc sine in radians, from -π/2 to π/2; nan outside -1 to 1.
-Der Arkuskosinus im Bogenmaß, von 0 bis π; nan außerhalb von -1 bis 1.	The arc cosine in radians, from 0 to π; nan outside -1 to 1.
-Der Arkustangens im Bogenmaß, von -π/2 bis π/2.	The arc tangent in radians, from -π/2 to π/2.
-Der Winkel des Punkts (x, y) im Bogenmaß, von -π bis π: atan(y / x) im richtigen Quadranten.	The angle of the point (x, y) in radians, from -π to π: atan(y / x) in the right quadrant.
-Die Länge des Vektors (auch einer Liste): die Wurzel aus der Summe der Quadrate, genau gerundet, ohne Überlauf.	The length of the vector (also of a list): the square root of the sum of the squares, correctly rounded, without overflow.
-Der Sinus von x Grad; exakt bei Vielfachen von 30° (0, ±0.5, ±1).	The sine of x degrees; exact at multiples of 30° (0, ±0.5, ±1).
-Der Kosinus von x Grad; exakt bei Vielfachen von 30° (0, ±0.5, ±1).	The cosine of x degrees; exact at multiples of 30° (0, ±0.5, ±1).
-Der Tangens von x Grad; exakt bei Vielfachen von 45° (0, ±1, ±inf bei 90°).	The tangent of x degrees; exact at multiples of 45° (0, ±1, ±inf at 90°).
-Ob x keine Zahl (nan) ist.	Whether x is not a number (nan).
-Ob x endlich ist (weder inf noch nan).	Whether x is finite (neither inf nor nan).
-Die Kreiszahl π.	The circle constant π.
-Die Eulersche Zahl e.	Euler's number e.
-2π, ein voller Kreis im Bogenmaß.	2π, a full circle in radians.
-Unendlich als float.	Infinity as a float.
-Keine Zahl (nan) als float.	Not a number (nan) as a float.
-Der Wert als JSON-Text: kompakt oder mit indent Leerzeichen je Ebene.	The value as JSON text: compact, or with indent spaces per level.
-Die Werte aus einem JSON-Text (Objekte werden Maps in ihrer Reihenfolge).	The values of a JSON text (objects become maps in their order).
-Die ganze Zahl in s (auch 0x, 0b, 0o), nil wenn s keine ist.	The integer in s (also 0x, 0b, 0o), nil if s holds none.
-Die größte ganze Zahl.	The largest integer.
-Die kleinste ganze Zahl.	The smallest integer.
-Die Gleitkommazahl in s, nil wenn s keine ist.	The floating-point number in s, nil if s holds none.
+Schreibt die Werte mit Leerzeichen dazwischen als eine Zeile in die Ausgabe.	Writes the values, separated by spaces, as one line to the output.	Escribe los valores, separados por espacios, como una línea en la salida.	Scrive i valori, separati da spazi, come una riga nell'output.	Écrit les valeurs, séparées par des espaces, sur une ligne de la sortie.
+Die Länge: Zeichen eines str, Bytes von bytes, Einträge einer list oder map.	The length: characters of a str, bytes of bytes, entries of a list or map.	La longitud: caracteres de un str, bytes de bytes, entradas de una list o map.	La lunghezza: caratteri di uno str, byte di bytes, elementi di una list o map.	La longueur : caractères d'un str, octets d'un bytes, entrées d'une list ou d'une map.
+Der Typ als Text: nil, bool, int, float, str, bytes, list, map oder fn.	The type as text: nil, bool, int, float, str, bytes, list, map or fn.	El tipo como texto: nil, bool, int, float, str, bytes, list, map o fn.	Il tipo come testo: nil, bool, int, float, str, bytes, list, map o fn.	Le type en texte : nil, bool, int, float, str, bytes, list, map ou fn.
+Der Wert als Text, wie print ihn schreibt.	The value as text, as print writes it.	El valor como texto, como lo escribe print.	Il valore come testo, come lo scrive print.	La valeur en texte, comme print l'écrit.
+Eine ganze Zahl: schneidet einen float ab, liest Text wie "42" oder "0x1F".	An integer: truncates a float, reads text such as "42" or "0x1F".	Un número entero: trunca un float, lee texto como "42" o "0x1F".	Un numero intero: tronca un float, legge testo come "42" o "0x1F".	Un entier : tronque un float, lit un texte comme "42" ou "0x1F".
+Der Wert als Gleitkommazahl (auch aus Text).	The value as a floating-point number (also from text).	El valor como número de coma flotante (también desde texto).	Il valore come numero in virgola mobile (anche da testo).	La valeur en nombre à virgule flottante (aussi depuis un texte).
+Neue Bytes: leer, aus Text (UTF-8), aus einer Liste von Zahlen oder aus einzelnen Zahlen.	New bytes: empty, from text (UTF-8), from a list of numbers or from single numbers.	Bytes nuevos: vacíos, desde texto (UTF-8), desde una lista de números o desde números sueltos.	Nuovi byte: vuoti, da testo (UTF-8), da una lista di numeri o da singoli numeri.	De nouveaux octets : vides, depuis un texte (UTF-8), une liste de nombres ou des nombres isolés.
+Lädt eine andere Datei einmal und gibt ihre obersten fns und lets als Map; Namen mit _ bleiben privat.	Loads another file once and gives its top-level fns and lets as a map; names starting with _ stay private.	Carga otro archivo una vez y devuelve sus fn y let de nivel superior como mapa; los nombres que empiezan por _ son privados.	Carica un altro file una volta e restituisce le sue fn e let di primo livello come mappa; i nomi che iniziano con _ restano privati.	Charge un autre fichier une seule fois et donne ses fn et let de premier niveau sous forme de map ; les noms commençant par _ restent privés.
+Wirft einen Fehler mit msg, wenn cond nicht wahr ist.	Throws an error with msg if cond is not true.	Lanza un error con msg si cond no es verdadero.	Lancia un errore con msg se cond non è vero.	Lève une erreur avec msg si cond n'est pas vrai.
+Wirft einen Fehler, wenn a und b verschieden sind; Listen und Maps zählen nach ihrem Inhalt.	Throws an error if a and b differ; lists and maps are compared by their contents.	Lanza un error si a y b son distintos; las listas y los mapas se comparan por su contenido.	Lancia un errore se a e b sono diversi; liste e mappe si confrontano per contenuto.	Lève une erreur si a et b diffèrent ; les listes et les maps se comparent par leur contenu.
+Die Zahl der Zeichen.	The number of characters.	El número de caracteres.	Il numero di caratteri.	Le nombre de caractères.
+Der Teil von start bis vor end (Zeichen); negative Werte zählen vom Ende.	The part from start up to before end (characters); negative values count from the end.	La parte desde start hasta antes de end (caracteres); los valores negativos cuentan desde el final.	La parte da start fino a prima di end (caratteri); i valori negativi contano dalla fine.	La partie de start jusqu'avant end (caractères) ; les valeurs négatives comptent depuis la fin.
+Zerlegt den Text an sep in eine Liste, höchstens n Teile; ohne sep an Leerraum.	Splits the text at sep into a list of at most n parts; without sep at whitespace.	Divide el texto en sep en una lista de como máximo n partes; sin sep, en los espacios en blanco.	Divide il testo a sep in una lista di al massimo n parti; senza sep, agli spazi.	Découpe le texte à sep en une liste d'au plus n parties ; sans sep, aux espaces.
+Die Werte der Liste als ein Text, mit sep dazwischen.	The values of the list as one text, with sep between them.	Los valores de la lista como un solo texto, con sep entre ellos.	I valori della lista come un unico testo, con sep tra di loro.	Les valeurs de la liste en un seul texte, avec sep entre elles.
+Ohne Leerraum an beiden Enden (oder ohne die Zeichen aus chars).	Without whitespace at both ends (or without the characters in chars).	Sin espacios en blanco en ambos extremos (o sin los caracteres de chars).	Senza spazi a entrambe le estremità (o senza i caratteri di chars).	Sans espaces aux deux extrémités (ou sans les caractères de chars).
+Ohne Leerraum am Anfang (oder ohne die Zeichen aus chars).	Without whitespace at the start (or without the characters in chars).	Sin espacios en blanco al principio (o sin los caracteres de chars).	Senza spazi all'inizio (o senza i caratteri di chars).	Sans espaces au début (ou sans les caractères de chars).
+Ohne Leerraum am Ende (oder ohne die Zeichen aus chars).	Without whitespace at the end (or without the characters in chars).	Sin espacios en blanco al final (o sin los caracteres de chars).	Senza spazi alla fine (o senza i caratteri di chars).	Sans espaces à la fin (ou sans les caractères de chars).
+Wo sub zuerst vorkommt (ab Zeichen from), nil wenn nirgends.	Where sub first occurs (from character from on), nil if nowhere.	Dónde aparece sub por primera vez (a partir del carácter from), nil si no aparece.	Dove compare sub per la prima volta (dal carattere from), nil se non compare.	Où sub apparaît pour la première fois (à partir du caractère from), nil s'il n'apparaît pas.
+Wo sub zuletzt vorkommt, nil wenn nirgends.	Where sub last occurs, nil if nowhere.	Dónde aparece sub por última vez, nil si no aparece.	Dove compare sub per l'ultima volta, nil se non compare.	Où sub apparaît pour la dernière fois, nil s'il n'apparaît pas.
+Ob sub im Text vorkommt.	Whether sub occurs in the text.	Si sub aparece en el texto.	Se sub compare nel testo.	Si sub apparaît dans le texte.
+Ob der Text mit p anfängt.	Whether the text starts with p.	Si el texto empieza por p.	Se il testo inizia con p.	Si le texte commence par p.
+Ob der Text mit p aufhört.	Whether the text ends with p.	Si el texto termina en p.	Se il testo finisce con p.	Si le texte se termine par p.
+Wie oft sub vorkommt, ohne Überlappung.	How often sub occurs, without overlap.	Cuántas veces aparece sub, sin solapamiento.	Quante volte compare sub, senza sovrapposizioni.	Combien de fois sub apparaît, sans chevauchement.
+Setzt to für from ein, überall oder nur n Mal.	Puts to in place of from, everywhere or only n times.	Pone to en lugar de from, en todas partes o solo n veces.	Mette to al posto di from, ovunque o solo n volte.	Met to à la place de from, partout ou seulement n fois.
+Der Text in Großbuchstaben (ß wird SS).	The text in upper case (ß becomes SS).	El texto en mayúsculas (ß pasa a SS).	Il testo in maiuscolo (ß diventa SS).	Le texte en majuscules (ß devient SS).
+Der Text in Kleinbuchstaben.	The text in lower case.	El texto en minúsculas.	Il testo in minuscolo.	Le texte en minuscules.
+Der Text n Mal hintereinander.	The text n times in a row.	El texto n veces seguidas.	Il testo n volte di seguito.	Le texte n fois de suite.
+Die Zeichen als Liste von Texten.	The characters as a list of texts.	Los caracteres como lista de textos.	I caratteri come lista di testi.	Les caractères en liste de textes.
+Der Text als bytes in UTF-8.	The text as bytes in UTF-8.	El texto como bytes en UTF-8.	Il testo come bytes in UTF-8.	Le texte en bytes UTF-8.
+Der Unicode-Wert des Zeichens an Stelle i (ohne i: des ersten).	The Unicode value of the character at position i (without i: of the first one).	El valor Unicode del carácter en la posición i (sin i: del primero).	Il valore Unicode del carattere in posizione i (senza i: del primo).	La valeur Unicode du caractère à la position i (sans i : du premier).
+Ein Text aus den Zeichen mit diesen Unicode-Werten.	A text made of the characters with these Unicode values.	Un texto con los caracteres de esos valores Unicode.	Un testo con i caratteri di questi valori Unicode.	Un texte fait des caractères de ces valeurs Unicode.
+Setzt die Argumente für {}, {0} oder {name} ein; nach einem Doppelpunkt Breite, Ausrichtung und Genauigkeit.	Puts the arguments in place of {}, {0} or {name}; after a colon, width, alignment and precision.	Pone los argumentos en lugar de {}, {0} o {name}; tras dos puntos, ancho, alineación y precisión.	Mette gli argomenti al posto di {}, {0} o {name}; dopo i due punti, larghezza, allineamento e precisione.	Met les arguments à la place de {}, {0} ou {name} ; après un deux-points, largeur, alignement et précision.
+Ein fester 32-Bit-Hash (FNV-1a) der UTF-8-Bytes, gleich auf jedem Rechner.	A fixed 32-bit hash (FNV-1a) of the UTF-8 bytes, the same on every machine.	Un hash fijo de 32 bits (FNV-1a) de los bytes UTF-8, igual en todos los equipos.	Un hash fisso a 32 bit (FNV-1a) dei byte UTF-8, uguale su ogni computer.	Un hachage fixe de 32 bits (FNV-1a) des octets UTF-8, identique sur chaque machine.
+Die Zahl der Werte.	The number of values.	El número de valores.	Il numero di valori.	Le nombre de valeurs.
+Hängt die Werte hinten an.	Appends the values at the end.	Añade los valores al final.	Aggiunge i valori in fondo.	Ajoute les valeurs à la fin.
+Nimmt den letzten Wert heraus und gibt ihn zurück (nil bei leerer Liste).	Removes the last value and returns it (nil for an empty list).	Quita el último valor y lo devuelve (nil si la lista está vacía).	Toglie l'ultimo valore e lo restituisce (nil se la lista è vuota).	Retire la dernière valeur et la renvoie (nil si la liste est vide).
+Fügt x an Stelle i ein (0 bis len).	Inserts x at position i (0 to len).	Inserta x en la posición i (0 a len).	Inserisce x in posizione i (da 0 a len).	Insère x à la position i (0 à len).
+Nimmt den Wert an Stelle i heraus und gibt ihn zurück.	Removes the value at position i and returns it.	Quita el valor de la posición i y lo devuelve.	Toglie il valore in posizione i e lo restituisce.	Retire la valeur à la position i et la renvoie.
+Eine neue Liste von start bis vor end; negative Werte zählen vom Ende.	A new list from start up to before end; negative values count from the end.	Una lista nueva desde start hasta antes de end; los valores negativos cuentan desde el final.	Una nuova lista da start fino a prima di end; i valori negativi contano dalla fine.	Une nouvelle liste de start jusqu'avant end ; les valeurs négatives comptent depuis la fin.
+Dreht die Reihenfolge um (in der Liste selbst) und gibt sie zurück.	Reverses the order (in the list itself) and returns it.	Invierte el orden (en la propia lista) y la devuelve.	Inverte l'ordine (nella lista stessa) e la restituisce.	Inverse l'ordre (dans la liste elle-même) et la renvoie.
+Sortiert stabil (in der Liste selbst); cmp(a, b) gibt eine Zahl oder true für a vor b.	Sorts stably (in the list itself); cmp(a, b) gives a number, or true for a before b.	Ordena de forma estable (en la propia lista); cmp(a, b) devuelve un número, o true si a va antes que b.	Ordina in modo stabile (nella lista stessa); cmp(a, b) restituisce un numero, o true se a viene prima di b.	Trie de façon stable (dans la liste elle-même) ; cmp(a, b) renvoie un nombre, ou true si a vient avant b.
+Eine neue Liste mit f(x) für jeden Wert.	A new list with f(x) for each value.	Una lista nueva con f(x) para cada valor.	Una nuova lista con f(x) per ogni valore.	Une nouvelle liste avec f(x) pour chaque valeur.
+Eine neue Liste mit den Werten, für die f(x) wahr ist.	A new list with the values for which f(x) is true.	Una lista nueva con los valores para los que f(x) es verdadero.	Una nuova lista con i valori per cui f(x) è vero.	Une nouvelle liste avec les valeurs pour lesquelles f(x) est vrai.
+Faltet die Liste mit f(acc, x) zusammen, ab init (ohne init: ab dem ersten Wert).	Folds the list with f(acc, x), starting at init (without init: at the first value).	Reduce la lista con f(acc, x), empezando por init (sin init: por el primer valor).	Riduce la lista con f(acc, x), partendo da init (senza init: dal primo valore).	Réduit la liste avec f(acc, x), en partant de init (sans init : de la première valeur).
+Ob x in der Liste steht (Vergleich mit ==).	Whether x is in the list (compared with ==).	Si x está en la lista (comparado con ==).	Se x è nella lista (confronto con ==).	Si x est dans la liste (comparaison avec ==).
+Die erste Stelle von x, nil wenn es fehlt.	The first position of x, nil if it is missing.	La primera posición de x, nil si no está.	La prima posizione di x, nil se manca.	La première position de x, nil s'il est absent.
+Die Werte als ein Text, mit sep dazwischen.	The values as one text, with sep between them.	Los valores como un solo texto, con sep entre ellos.	I valori come un unico testo, con sep tra di loro.	Les valeurs en un seul texte, avec sep entre elles.
+Eine neue Liste start, start + step, … bis vor end (step 1, auch negativ); list.range(n) zählt von 0 bis n - 1. Ganze Zahlen bleiben ganz.	A new list start, start + step, … up to before end (step 1, also negative); list.range(n) counts from 0 to n - 1. Integers stay integers.	Una lista nueva start, start + step, … hasta antes de end (step 1, también negativo); list.range(n) cuenta de 0 a n - 1. Los enteros siguen siendo enteros.	Una nuova lista start, start + step, … fino a prima di end (step 1, anche negativo); list.range(n) conta da 0 a n - 1. Gli interi restano interi.	Une nouvelle liste start, start + step, … jusqu'avant end (step 1, négatif aussi) ; list.range(n) compte de 0 à n - 1. Les entiers restent entiers.
+Eine neue Liste von n Kommazahlen, gleichmäßig verteilt von start bis end (beide dabei).	A new list of n floats, evenly spread from start to end (both included).	Una lista nueva de n números de coma flotante, repartidos de forma uniforme de start a end (ambos incluidos).	Una nuova lista di n numeri in virgola mobile, distribuiti in modo uniforme da start a end (entrambi inclusi).	Une nouvelle liste de n nombres à virgule flottante, répartis régulièrement de start à end (tous deux inclus).
+Die Zahl der Einträge.	The number of entries.	El número de entradas.	Il numero di elementi.	Le nombre d'entrées.
+Die Schlüssel als Liste, in der Reihenfolge des Einfügens.	The keys as a list, in insertion order.	Las claves como lista, en el orden de inserción.	Le chiavi come lista, nell'ordine di inserimento.	Les clés en liste, dans l'ordre d'insertion.
+Die Werte als Liste, in der Reihenfolge des Einfügens.	The values as a list, in insertion order.	Los valores como lista, en el orden de inserción.	I valori come lista, nell'ordine di inserimento.	Les valeurs en liste, dans l'ordre d'insertion.
+Die Einträge als Liste von [Schlüssel, Wert].	The entries as a list of [key, value].	Las entradas como lista de [clave, valor].	Gli elementi come lista di [chiave, valore].	Les entrées en liste de [clé, valeur].
+Ob es den Schlüssel k gibt.	Whether the key k exists.	Si existe la clave k.	Se esiste la chiave k.	Si la clé k existe.
+Der Wert zu k, default wenn der Schlüssel fehlt.	The value for k, default if the key is missing.	El valor de k, default si falta la clave.	Il valore per k, default se la chiave manca.	La valeur de k, default si la clé est absente.
+Entfernt den Eintrag zu k; ob es ihn gab.	Removes the entry for k; whether it existed.	Elimina la entrada de k; indica si existía.	Rimuove l'elemento di k; indica se esisteva.	Supprime l'entrée de k ; indique si elle existait.
+Eine neue Map mit den Einträgen aller Maps; spätere Werte gewinnen.	A new map with the entries of all maps; later values win.	Un mapa nuevo con las entradas de todos los mapas; los valores posteriores ganan.	Una nuova mappa con gli elementi di tutte le mappe; vincono i valori successivi.	Une nouvelle map avec les entrées de toutes les maps ; les valeurs suivantes l'emportent.
+Die Zahl der Bytes.	The number of bytes.	El número de bytes.	Il numero di byte.	Le nombre d'octets.
+Die Bytes von start bis vor end; negative Werte zählen vom Ende.	The bytes from start up to before end; negative values count from the end.	Los bytes desde start hasta antes de end; los valores negativos cuentan desde el final.	I byte da start fino a prima di end; i valori negativi contano dalla fine.	Les octets de start jusqu'avant end ; les valeurs négatives comptent depuis la fin.
+Die Bytes als Hex-Text.	The bytes as hex text.	Los bytes como texto hexadecimal.	I byte come testo esadecimale.	Les octets en texte hexadécimal.
+Bytes aus einem Hex-Text.	Bytes from a hex text.	Bytes a partir de un texto hexadecimal.	Byte da un testo esadecimale.	Des octets à partir d'un texte hexadécimal.
+Die Bytes als Text (UTF-8); lossy ersetzt ungültige Folgen statt zu werfen.	The bytes as text (UTF-8); lossy replaces invalid sequences instead of throwing.	Los bytes como texto (UTF-8); lossy reemplaza las secuencias no válidas en lugar de lanzar un error.	I byte come testo (UTF-8); lossy sostituisce le sequenze non valide invece di lanciare un errore.	Les octets en texte (UTF-8) ; lossy remplace les séquences non valides au lieu de lever une erreur.
+Ein fester 32-Bit-Hash (FNV-1a) der Bytes.	A fixed 32-bit hash (FNV-1a) of the bytes.	Un hash fijo de 32 bits (FNV-1a) de los bytes.	Un hash fisso a 32 bit (FNV-1a) dei byte.	Un hachage fixe de 32 bits (FNV-1a) des octets.
+Der Betrag (ein int bleibt ein int).	The absolute value (an int stays an int).	El valor absoluto (un int sigue siendo int).	Il valore assoluto (un int resta un int).	La valeur absolue (un int reste un int).
+Der kleinste der Werte (oder einer Liste).	The smallest of the values (or of a list).	El menor de los valores (o de una lista).	Il più piccolo dei valori (o di una lista).	La plus petite des valeurs (ou d'une liste).
+Der größte der Werte (oder einer Liste).	The largest of the values (or of a list).	El mayor de los valores (o de una lista).	Il più grande dei valori (o di una lista).	La plus grande des valeurs (ou d'une liste).
+x begrenzt auf lo bis hi.	x clamped to the range lo to hi.	x limitado al intervalo de lo a hi.	x limitato all'intervallo da lo a hi.	x limité à l'intervalle de lo à hi.
+Abgerundet auf eine ganze Zahl.	Rounded down to an integer.	Redondeado hacia abajo a un entero.	Arrotondato per difetto a un intero.	Arrondi à l'entier inférieur.
+Aufgerundet auf eine ganze Zahl.	Rounded up to an integer.	Redondeado hacia arriba a un entero.	Arrotondato per eccesso a un intero.	Arrondi à l'entier supérieur.
+Gerundet, Hälften weg von der Null.	Rounded, halves away from zero.	Redondeado, las mitades lejos de cero.	Arrotondato, le metà lontano dallo zero.	Arrondi, les moitiés s'éloignant de zéro.
+Die Nachkommastellen abgeschnitten.	With the fractional part cut off.	Con la parte decimal cortada.	Con la parte decimale troncata.	Partie décimale tronquée.
+Die Quadratwurzel.	The square root.	La raíz cuadrada.	La radice quadrata.	La racine carrée.
+x hoch y.	x to the power of y.	x elevado a y.	x elevato a y.	x à la puissance y.
+e hoch x.	e to the power of x.	e elevado a x.	e elevato a x.	e à la puissance x.
+Der natürliche Logarithmus.	The natural logarithm.	El logaritmo natural.	Il logaritmo naturale.	Le logarithme naturel.
+Der Logarithmus zur Basis 2.	The logarithm to base 2.	El logaritmo en base 2.	Il logaritmo in base 2.	Le logarithme en base 2.
+Der Logarithmus zur Basis 10.	The logarithm to base 10.	El logaritmo en base 10.	Il logaritmo in base 10.	Le logarithme en base 10.
+Der Sinus (x im Bogenmaß).	The sine (x in radians).	El seno (x en radianes).	Il seno (x in radianti).	Le sinus (x en radians).
+Der Kosinus (x im Bogenmaß).	The cosine (x in radians).	El coseno (x en radianes).	Il coseno (x in radianti).	Le cosinus (x en radians).
+Der Tangens (x im Bogenmaß).	The tangent (x in radians).	La tangente (x en radianes).	La tangente (x in radianti).	La tangente (x en radians).
+Der Arkussinus im Bogenmaß, von -π/2 bis π/2; nan außerhalb von -1 bis 1.	The arc sine in radians, from -π/2 to π/2; nan outside -1 to 1.	El arcoseno en radianes, de -π/2 a π/2; nan fuera de -1 a 1.	L'arcoseno in radianti, da -π/2 a π/2; nan fuori da -1 a 1.	L'arc sinus en radians, de -π/2 à π/2 ; nan hors de -1 à 1.
+Der Arkuskosinus im Bogenmaß, von 0 bis π; nan außerhalb von -1 bis 1.	The arc cosine in radians, from 0 to π; nan outside -1 to 1.	El arcocoseno en radianes, de 0 a π; nan fuera de -1 a 1.	L'arcocoseno in radianti, da 0 a π; nan fuori da -1 a 1.	L'arc cosinus en radians, de 0 à π ; nan hors de -1 à 1.
+Der Arkustangens im Bogenmaß, von -π/2 bis π/2.	The arc tangent in radians, from -π/2 to π/2.	El arcotangente en radianes, de -π/2 a π/2.	L'arcotangente in radianti, da -π/2 a π/2.	L'arc tangente en radians, de -π/2 à π/2.
+Der Winkel des Punkts (x, y) im Bogenmaß, von -π bis π: atan(y / x) im richtigen Quadranten.	The angle of the point (x, y) in radians, from -π to π: atan(y / x) in the right quadrant.	El ángulo del punto (x, y) en radianes, de -π a π: atan(y / x) en el cuadrante correcto.	L'angolo del punto (x, y) in radianti, da -π a π: atan(y / x) nel quadrante giusto.	L'angle du point (x, y) en radians, de -π à π : atan(y / x) dans le bon quadrant.
+Die Länge des Vektors (auch einer Liste): die Wurzel aus der Summe der Quadrate, genau gerundet, ohne Überlauf.	The length of the vector (also of a list): the square root of the sum of the squares, correctly rounded, without overflow.	La longitud del vector (también de una lista): la raíz de la suma de los cuadrados, con redondeo correcto, sin desbordamiento.	La lunghezza del vettore (anche di una lista): la radice della somma dei quadrati, arrotondata correttamente, senza overflow.	La longueur du vecteur (d'une liste aussi) : la racine de la somme des carrés, correctement arrondie, sans dépassement.
+Der Sinus von x Grad; exakt bei Vielfachen von 30° (0, ±0.5, ±1).	The sine of x degrees; exact at multiples of 30° (0, ±0.5, ±1).	El seno de x grados; exacto en múltiplos de 30° (0, ±0.5, ±1).	Il seno di x gradi; esatto per multipli di 30° (0, ±0.5, ±1).	Le sinus de x degrés ; exact aux multiples de 30° (0, ±0.5, ±1).
+Der Kosinus von x Grad; exakt bei Vielfachen von 30° (0, ±0.5, ±1).	The cosine of x degrees; exact at multiples of 30° (0, ±0.5, ±1).	El coseno de x grados; exacto en múltiplos de 30° (0, ±0.5, ±1).	Il coseno di x gradi; esatto per multipli di 30° (0, ±0.5, ±1).	Le cosinus de x degrés ; exact aux multiples de 30° (0, ±0.5, ±1).
+Der Tangens von x Grad; exakt bei Vielfachen von 45° (0, ±1, ±inf bei 90°).	The tangent of x degrees; exact at multiples of 45° (0, ±1, ±inf at 90°).	La tangente de x grados; exacta en múltiplos de 45° (0, ±1, ±inf en 90°).	La tangente di x gradi; esatta per multipli di 45° (0, ±1, ±inf a 90°).	La tangente de x degrés ; exacte aux multiples de 45° (0, ±1, ±inf à 90°).
+Ob x keine Zahl (nan) ist.	Whether x is not a number (nan).	Si x no es un número (nan).	Se x non è un numero (nan).	Si x n'est pas un nombre (nan).
+Ob x endlich ist (weder inf noch nan).	Whether x is finite (neither inf nor nan).	Si x es finito (ni inf ni nan).	Se x è finito (né inf né nan).	Si x est fini (ni inf ni nan).
+Die Kreiszahl π.	The circle constant π.	El número π.	Il numero π.	Le nombre π.
+Die Eulersche Zahl e.	Euler's number e.	El número de Euler e.	Il numero di Eulero e.	Le nombre d'Euler e.
+2π, ein voller Kreis im Bogenmaß.	2π, a full circle in radians.	2π, una vuelta completa en radianes.	2π, un giro completo in radianti.	2π, un tour complet en radians.
+Unendlich als float.	Infinity as a float.	Infinito como float.	Infinito come float.	L'infini en float.
+Keine Zahl (nan) als float.	Not a number (nan) as a float.	Un no-número (nan) como float.	Un non-numero (nan) come float.	Une valeur non numérique (nan) en float.
+Der Wert als JSON-Text: kompakt oder mit indent Leerzeichen je Ebene.	The value as JSON text: compact, or with indent spaces per level.	El valor como texto JSON: compacto o con indent espacios por nivel.	Il valore come testo JSON: compatto o con indent spazi per livello.	La valeur en texte JSON : compacte ou avec indent espaces par niveau.
+Die Werte aus einem JSON-Text (Objekte werden Maps in ihrer Reihenfolge).	The values of a JSON text (objects become maps in their order).	Los valores de un texto JSON (los objetos pasan a ser mapas en su orden).	I valori di un testo JSON (gli oggetti diventano mappe nel loro ordine).	Les valeurs d'un texte JSON (les objets deviennent des maps dans leur ordre).
+Die ganze Zahl in s (auch 0x, 0b, 0o), nil wenn s keine ist.	The integer in s (also 0x, 0b, 0o), nil if s holds none.	El número entero de s (también 0x, 0b, 0o), nil si s no contiene ninguno.	Il numero intero in s (anche 0x, 0b, 0o), nil se s non ne contiene.	L'entier contenu dans s (aussi 0x, 0b, 0o), nil si s n'en contient pas.
+Die größte ganze Zahl.	The largest integer.	El mayor número entero.	Il più grande numero intero.	Le plus grand entier.
+Die kleinste ganze Zahl.	The smallest integer.	El menor número entero.	Il più piccolo numero intero.	Le plus petit entier.
+Die Gleitkommazahl in s, nil wenn s keine ist.	The floating-point number in s, nil if s holds none.	El número de coma flotante de s, nil si s no contiene ninguno.	Il numero in virgola mobile in s, nil se s non ne contiene.	Le nombre à virgule flottante contenu dans s, nil si s n'en contient pas.

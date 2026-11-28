@@ -13,9 +13,10 @@
 //            frame (refused, allowed after a question, refused again), the user's frame inside
 //            the app's bound (allowed, refused, an ask line nobody answers), the questions
 //            through the runner and their answers, two documents apart
-//   texts    jfscript-ide's table against its sources (every key of t! / tf! a row with an
-//            English cell and the same placeholders, every row a key), the demo's catalogue
-//            against its texts, the English texts, German again
+//   texts    jfscript-ide's table against its sources (every key of t! / tf! a row with a cell
+//            in every language and the same placeholders, every row a key; the columns those
+//            of JFScript's messages), the demo's catalogue against its texts, the English texts,
+//            (S6) Spanish, Italian and French, a language without a column, German again
 //   board    the document format (load, save, again), the description (Api::validate)
 //   built    Panel::set_built for every new VM before it runs: one a panel's hook built by
 //            runner.replace (as the window "Skripte" does) is told at the next tick
@@ -501,13 +502,24 @@ fn texts(t: &mut T) {
         }
     }
     t.check("ide table: keys found", keys.len() > 40);
+    // (S6) the columns: JFDiagrammer's five languages, those of JFScript's messages
+    let langs: Vec<&str> = ide::texts::languages().collect();
+    t.eq("ide table: the languages", langs.clone(), vec!["de", "en", "es", "it", "fr"]);
+    t.eq("ide table: the languages of JFScript's messages", langs.clone(), script::languages());
     for k in &keys {
         match rows.iter().find(|r| r.0 == k) {
             None => t.check(&format!("ide table: a row for {:?}", k), false),
             Some((_, row)) => {
-                let en = row.split('\t').nth(1).unwrap_or("");
-                t.check(&format!("ide table: English for {:?}", k), !en.is_empty());
-                t.eq(&format!("ide table: placeholders of {:?}", k), holes(en), holes(k));
+                let cells: Vec<&str> = row.split('\t').collect();
+                t.eq(&format!("ide table: the cells of {:?}", k), cells.len(), langs.len());
+                for (i, lang) in langs.iter().enumerate().skip(1) {
+                    let c = cells.get(i).copied().unwrap_or("");
+                    t.check(&format!("ide table: {} for {:?}", lang, k), !c.is_empty() && c.trim() == c);
+                    t.eq(&format!("ide table: placeholders of {:?} in {}", k, lang), holes(c), holes(k));
+                    if i >= 2 {
+                        t.check(&format!("ide table: {} of {:?} quotes with « »", lang, k), !c.contains(['„', '“', '”']));
+                    }
+                }
             }
         }
     }
@@ -555,6 +567,33 @@ fn texts(t: &mut T) {
     settle(&mut r, &mut h, 0, 10);
     let errs = lines_of(&r.take_lines(), Some(LineKind::Error));
     t.check("texts: an error in English", errs.iter().any(|e| e.starts_with("Error: ") && e.contains("Unknown name")));
+    // (S6) Spanish, Italian, French: the demo's catalogue offers the library's languages, so
+    // ui::i18n::language_code() names them; jfscript-ide's texts and JFScript's messages follow
+    let shown: [(&str, &str, &str, &str, &str, &str); 3] = [
+        ("es-ES", "es", "Ejecutar", "Fotograma 1: 2 de 3 de combustible", "Un script de «Zeichnung.board» quiere imprimir.", "Error: Nombre desconocido nope"),
+        ("it", "it", "Esegui", "Fotogramma 1: 2 di 3 di carburante", "Uno script di «Zeichnung.board» vuole stampare.", "Errore: Nome sconosciuto nope"),
+        ("fr-CH", "fr", "Exécuter", "Image 1\u{a0}: 2 sur 3 de carburant", "Un script de «\u{a0}Zeichnung.board\u{a0}» veut imprimer.", "Erreur: Nom inconnu nope"),
+    ];
+    for (tag, code, run, frame, asks, err) in shown {
+        ui::i18n::set_language_code(tag);
+        t.check(&format!("texts {}: sync sees the switch", code), ide::texts::sync());
+        t.eq(&format!("texts {}: the column of both tables", code), (ui::i18n::language_code().as_str(), ide::texts::language(), script::language()), (code, code, code));
+        t.eq(&format!("texts {}: a button", code), ide::texts::tr("Ausführen"), run);
+        t.eq(&format!("texts {}: tf", code), ide::texts::fill("Bild {}: {} von {} Brennstoff", &[&1, &2, &3]), String::from(frame));
+        t.eq(&format!("texts {}: a question", code), ide::texts::fill("Ein Skript von „{}“ möchte {}.", &[&"Zeichnung.board", &ide::texts::tr("drucken")]), String::from(asks));
+        let mut r = runner_of(400_000, 10_000_000);
+        let a = user(&mut r, "print(1)\n");
+        settle(&mut r, &mut h, 0, 10);
+        r.take_lines();
+        r.console_line(a, "nope(1)").expect("console");
+        settle(&mut r, &mut h, 0, 10);
+        let errs = lines_of(&r.take_lines(), Some(LineKind::Error));
+        t.check(&format!("texts {}: an error in the console ({:?})", code, errs), errs.iter().any(|e| e.starts_with(err)));
+    }
+    // a UI language JFScript has no column for (Dutch, one of the library's): English
+    ui::i18n::set_language_code("nl");
+    t.check("texts nl: sync sees the switch", ide::texts::sync());
+    t.eq("texts nl: English", (ui::i18n::language_code().as_str(), ide::texts::tr("Ausführen"), script::language()), ("nl", "Run", "en"));
     ui::i18n::set_language_code("de");
     t.check("texts: back to German", ide::texts::sync());
     t.eq("texts: German", (ide::texts::tr("Ausführen"), script::language()), ("Ausführen", "de"));

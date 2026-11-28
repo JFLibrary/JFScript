@@ -1,21 +1,27 @@
-// texts -- jfscript-ide's own texts in the UI language (G9 of docs/RICHTUNG.md): German and English
+// texts -- jfscript-ide's own texts in the UI language (G9 of docs/RICHTUNG.md): German, English,
+// Spanish, Italian and French (S6, the languages of JFDiagrammer)
 //
 //   t!("Ausführen")              the text in the current language (&'static str); the German text
 //                                is the key
 //   tf!("Takt {}: {} Brennstoff", n, f)   the text with its {} filled in order (String)
 //   sync() -> bool               follow the UI language (ui::i18n::language_code()): the column of
 //                                this table and JFScript's messages (script::set_language); true
-//                                when it changed.  Ide::frame_begin calls it every frame
-//   set_language(code) -> code   the column for a code ("de", "en", "en-GB"; another language:
-//                                English, "" German), without the UI (tests); language()
+//                                when it changed.  Ide::frame_begin calls it every frame.  JFLib's
+//                                language_code() is the code of the app catalogue's column: an
+//                                app whose catalogue lacks a language (or that does not offer
+//                                the library's languages) shows its English column there, and
+//                                so do these texts
+//   set_language(code) -> code   the column for a code ("de", "en", "es", "it", "fr", "fr-CH";
+//                                another language: English, "" German), without the UI (tests);
+//                                language()
 //   TABLE                        locales/ide.tsv
 //
 // The table has the form of JFScript's script/locales/messages.tsv and JFLib's locales/ui.tsv:
-// tab-separated UTF-8, the first row the language codes ("de\ten"), then a row per text with the
-// German text first; lines that are empty or start with # are skipped; a missing or empty cell
-// shows the English text, then the German one.  The demo app's --check (idedemo/src/checks.rs)
-// reads the sources of this crate: every key of t! and tf! needs a row with an English cell and
-// the same placeholders, every row a key.
+// tab-separated UTF-8, the first row the language codes ("de\ten\tes\tit\tfr", the columns of
+// messages.tsv), then a row per text with the German text first; lines that are empty or start
+// with # are skipped; a missing or empty cell shows the English text, then the German one.  The
+// demo app's --check (idedemo/src/checks.rs) reads the sources of this crate: every key of t! and
+// tf! needs a row with a cell in every language and the same placeholders, every row a key.
 //
 // The texts of the host (its descriptions, its messages) are the host's; names, keywords and the
 // script's own output are never translated.

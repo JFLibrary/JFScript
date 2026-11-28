@@ -1,8 +1,9 @@
 // scriptmsgt -- (S3, G9 of docs/RICHTUNG.md) the messages in the host's language: the table
 // script/locales/messages.tsv against the sources of the crate (every key of t!, tf! and de! has
-// a row with an English cell and the same placeholders, every row is used, a literal that reads
-// like a German text outside the macros fails), then messages, warnings and the texts of the
-// language services in English, and German again as the default.
+// a row with a cell in every language and the same placeholders, every row is used, a literal
+// that reads like a German text outside the macros fails), then messages, warnings and the texts
+// of the language services in English, (S6) a few of them in Spanish, Italian and French, and
+// German again as the default.
 //
 // The check reads the sources as they were compiled (include_str!): a new module of script/
 // belongs in SOURCES, and lib.rs's `mod` lines must match it.
@@ -49,6 +50,10 @@ const SOURCES: &[(&str, &str)] = &[
 ];
 
 const TABLE: &str = include_str!("../../script/locales/messages.tsv");
+
+/// (S6) the table's columns in their order: JFDiagrammer's five languages, in the order of its
+/// locales/ui.tsv
+const LANGS: &[&str] = &["de", "en", "es", "it", "fr"];
 
 /// literals that read like German but are no messages: the text of a promise value (str(p) and
 /// print give the same bits under every host, as the names do)
@@ -109,6 +114,9 @@ pub fn run(t: &mut T) {
     table(t);
     t.eq("composed: German without a language", composed(), COMPOSED_DE.iter().map(|s| String::from(*s)).collect::<Vec<String>>());
     english(t);
+    others(t);
+    script::set_language("en");
+    t.eq("composed: English again", composed(), COMPOSED_EN.iter().map(|s| String::from(*s)).collect::<Vec<String>>());
     script::set_language("");
     t.eq("composed: German again", composed(), COMPOSED_DE.iter().map(|s| String::from(*s)).collect::<Vec<String>>());
 }
@@ -373,7 +381,7 @@ fn rows(t: &mut T) -> BTreeMap<&'static str, (usize, Vec<&'static str>)> {
     let mut out = BTreeMap::new();
     let mut lines = TABLE.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l));
     let head: Vec<&str> = lines.next().unwrap_or("").split('\t').collect();
-    t.check("messages.tsv: the first row names de and en", head.len() >= 2 && head[0] == "de" && head[1] == "en");
+    t.eq("messages.tsv: the first row names the languages", head, LANGS.to_vec());
     for (n, line) in lines.enumerate() {
         if line.is_empty() || line.starts_with('#') {
             continue;
@@ -381,6 +389,7 @@ fn rows(t: &mut T) -> BTreeMap<&'static str, (usize, Vec<&'static str>)> {
         let mut cells = line.split('\t');
         let key = cells.next().unwrap_or("");
         let rest: Vec<&str> = cells.collect();
+        t.check(&format!("messages.tsv:{}: {:?} has {} cells, the languages are {}", n + 2, key, rest.len() + 1, LANGS.len()), rest.len() + 1 == LANGS.len());
         if out.insert(key, (n + 2, rest)).is_some() {
             t.check(&format!("messages.tsv:{}: the row {:?} comes twice", n + 2, key), false);
         }
@@ -435,9 +444,15 @@ fn table(t: &mut T) {
             t.check(&format!("{}:{}: no row in messages.tsv for {:?}", file, line, key), false);
             continue;
         };
-        let en = cells.first().copied().unwrap_or("");
-        t.check(&format!("messages.tsv:{}: {:?} has no English cell", n, key), !en.is_empty());
-        t.check(&format!("messages.tsv:{}: the English of {:?} without spaces at the ends", n, key), en.trim() == en);
+        // a cell in every language, without spaces at the ends; (S6) es, it and fr quote with « »
+        for (k, lang) in LANGS.iter().enumerate().skip(1) {
+            let cell = cells.get(k - 1).copied().unwrap_or("");
+            t.check(&format!("messages.tsv:{}: {:?} has no {} cell", n, key, lang), !cell.is_empty());
+            t.check(&format!("messages.tsv:{}: the {} cell of {:?} without spaces at the ends", n, lang, key), cell.trim() == cell);
+            if k >= 2 {
+                t.check(&format!("messages.tsv:{}: the {} cell of {:?} quotes with « »", n, lang, key), !cell.contains(['„', '“', '”']));
+            }
+        }
         for (k, cell) in cells.iter().enumerate().filter(|(_, c)| !c.is_empty()) {
             let same = if kind == "tf" {
                 let want = placeholders(key);
@@ -552,11 +567,17 @@ fn english(t: &mut T) {
     // the codes: a column of the table, else English; "" German
     t.eq("set_language en", script::set_language("en-GB"), "en");
     t.eq("set_language de-AT", script::set_language("de-AT"), "de");
-    t.eq("set_language fr", script::set_language("fr"), "en");
+    t.eq("set_language fr", script::set_language("fr"), "fr");
+    t.eq("set_language fr-CH", script::set_language("fr-CH"), "fr");
+    t.eq("set_language es-419", script::set_language("es-419"), "es");
+    t.eq("set_language it_IT", script::set_language("it_IT"), "it");
+    t.eq("set_language IT", script::set_language("IT"), "it");
+    t.eq("language it", script::language(), "it");
+    t.eq("set_language nl", script::set_language("nl-BE"), "en");
     t.eq("language", script::language(), "en");
     t.eq("set_language empty", script::set_language(""), "de");
     t.eq("language default", script::language(), "de");
-    t.eq("languages", script::languages(), alloc::vec!["de", "en"]);
+    t.eq("languages", script::languages(), LANGS.to_vec());
     let german = (syntax("let = 3"), checked("prnt(1)"), run_err("let x = 1 / 0", Limits::default()));
     script::set_language("en");
 
@@ -660,4 +681,91 @@ fn english(t: &mut T) {
     t.eq("de: syntax", german.0, alloc::vec![String::from("1:5: Fehler: Nach let fehlt ein Name")]);
     t.eq("de: check", german.1, alloc::vec![String::from("1:1: Warnung: Unbekannter Name prnt – meinst du print?")]);
     eqs(t, "de: run", german.2, "1:11: Fehler: Division durch 0\n  im Hauptprogramm (1:11)");
+}
+
+// ---------------------------------------------------------------- (S6) Spanish, Italian, French
+
+/// what one language shows for the cases of others()
+struct Shown {
+    code: &'static str,
+    syntax: &'static str,
+    warning: &'static str,
+    int_div: &'static str,
+    trace: &'static str,
+    caught: &'static str,
+    operator: &'static str,
+    hover_param: &'static str,
+    hover_builtin: &'static str,
+    library: &'static str,
+    // a placeholder order of its own: "{} Ereignis {}" as {1} .. {0}
+    event: &'static str,
+}
+
+const SHOWN: &[Shown] = &[
+    Shown {
+        code: "es",
+        syntax: "1:5: error: Falta un nombre después de let",
+        warning: "1:1: advertencia: Nombre desconocido prnt – ¿quisiste decir print?",
+        int_div: "2:9: advertencia: División entera: a / 2 trunca (7 / 2 es 3) – float(a) / 2 conserva los decimales, int(a / 2) trunca de forma explícita",
+        trace: "2:12: error: División por 0\n  en half (2:12)\n  en el programa principal (4:1)",
+        caught: "El índice 5 está fuera de la lista (longitud 1)",
+        operator: "El operador + no se aplica a int y str",
+        hover_param: "Parámetro de twice",
+        hover_builtin: "print(x, ..)\nIntegrado\nEscribe los valores, separados por espacios, como una línea en la salida.",
+        library: "Añade los valores al final.",
+        event: "evento e de p: tipo desconocido unknown",
+    },
+    Shown {
+        code: "it",
+        syntax: "1:5: errore: Manca un nome dopo let",
+        warning: "1:1: avviso: Nome sconosciuto prnt – intendevi print?",
+        int_div: "2:9: avviso: Divisione intera: a / 2 tronca (7 / 2 fa 3) – float(a) / 2 mantiene i decimali, int(a / 2) tronca in modo esplicito",
+        trace: "2:12: errore: Divisione per 0\n  in half (2:12)\n  nel programma principale (4:1)",
+        caught: "L'indice 5 è fuori dalla lista (lunghezza 1)",
+        operator: "L'operatore + non si applica a int e str",
+        hover_param: "Parametro di twice",
+        hover_builtin: "print(x, ..)\nIntegrato\nScrive i valori, separati da spazi, come una riga nell'output.",
+        library: "Aggiunge i valori in fondo.",
+        event: "evento e di p: tipo sconosciuto unknown",
+    },
+    Shown {
+        code: "fr",
+        syntax: "1:5: erreur: Il manque un nom après let",
+        warning: "1:1: avertissement: Nom inconnu prnt – vouliez-vous dire print\u{a0}?",
+        int_div: "2:9: avertissement: Division entière\u{a0}: a / 2 tronque (7 / 2 vaut 3) – float(a) / 2 garde la partie décimale, int(a / 2) tronque explicitement",
+        trace: "2:12: erreur: Division par 0\n  dans half (2:12)\n  dans le programme principal (4:1)",
+        caught: "L'index 5 est hors de la liste (longueur 1)",
+        operator: "L'opérateur + ne s'applique pas à int et str",
+        hover_param: "Paramètre de twice",
+        hover_builtin: "print(x, ..)\nIntégré\nÉcrit les valeurs, séparées par des espaces, sur une ligne de la sortie.",
+        library: "Ajoute les valeurs à la fin.",
+        event: "événement e de p\u{a0}: type inconnu unknown",
+    },
+];
+
+/// (S6) a syntax error, warnings (one with named placeholders), a run-time error with its trace,
+/// caught messages, hover texts, a library description and a message whose placeholders change
+/// their order, in each language after German and English
+fn others(t: &mut T) {
+    let src = "/// doubles\nfn twice(x) { return x * 2 }\nlet s = \"a,b\"\nprint(twice(2), s.split(\",\"))";
+    let cx = CompleteCx::default();
+    let pos = |needle: &str, off: usize| (src.find(needle).unwrap_or(0) + off) as u32;
+    let events = Api::new("x").typ(Type::new("p", "").event("e: unknown", ""));
+    for s in SHOWN {
+        let l = s.code;
+        t.eq(&format!("{}: set_language", l), script::set_language(l), l);
+        t.eq(&format!("{}: syntax", l), syntax("let = 3"), alloc::vec![String::from(s.syntax)]);
+        t.eq(&format!("{}: did you mean", l), checked("prnt(1)"), alloc::vec![String::from(s.warning)]);
+        t.eq(&format!("{}: int division", l), checked("let a = 7\nlet b = a / 2"), alloc::vec![String::from(s.int_div)]);
+        eqs(t, &format!("{}: trace", l), run_err("fn half(x) {\n  return x / 0\n}\nhalf(3)", Limits::default()), s.trace);
+        eqs(t, &format!("{}: caught", l), printed("try { [1][5] } catch e { print(e) }"), s.caught);
+        eqs(t, &format!("{}: operator", l), printed("try { 1 + \"a\" } catch e { print(e) }"), s.operator);
+        t.eq(&format!("{}: hover param", l), ls::hover(src, pos("x * 2", 0), &cx).map(|h| h.kind), Some(String::from(s.hover_param)));
+        t.eq(&format!("{}: hover builtin", l), ls::hover(src, pos("print", 1), &cx).map(|h| h.text()), Some(String::from(s.hover_builtin)));
+        t.eq(&format!("{}: library_doc", l), ls::library_doc("list.push"), Some((Some("x, .."), s.library)));
+        t.eq(&format!("{}: placeholders in another order", l), events.validate(), alloc::vec![String::from(s.event)]);
+    }
+    // a language without a column of its own: English
+    script::set_language("pt-BR");
+    t.eq("pt: English", syntax("let = 3"), alloc::vec![String::from("1:5: error: Expected a name after let")]);
 }

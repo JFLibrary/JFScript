@@ -1,205 +1,205 @@
-de	en
-# jfscript-ide's texts (ide/texts.rs, docs/IDE.md): the German text is the key, then English; {} placeholders
-# in order.  idedemo --check (group texts) checks that every key of t! and tf! has a row and every row a key.
+de	en	es	it	fr
+# jfscript-ide's texts (ide/texts.rs, docs/IDE.md): the German text is the key, then English, Spanish, Italian and French (S6: the columns of script/locales/messages.tsv); {} placeholders
+# in order.  idedemo --check (group texts) checks that every key of t! and tf! has a row and every row a key, with a cell in every language and the same placeholders.
 
 # the tool bar and the states (lib.rs)
-Skripte des Anwenders	The user's scripts
-{} läuft	{} is running
-aus	off
-lässt sich nicht übersetzen	does not compile
-bereit	ready
-läuft	running
-wartet	waiting
-angehalten	paused
-Ausführen	Run
-Stopp	Stop
-Skript: {}	Script: {}
-Bild {}: {} von {} Brennstoff	Frame {}: {} of {} fuel
+Skripte des Anwenders	The user's scripts	Scripts del usuario	Script dell'utente	Scripts de l'utilisateur
+{} läuft	{} is running	{} se está ejecutando	{} è in esecuzione	{} est en cours d'exécution
+aus	off	desactivado	disattivato	désactivé
+lässt sich nicht übersetzen	does not compile	no se puede compilar	non si può compilare	ne se compile pas
+bereit	ready	listo	pronto	prêt
+läuft	running	en ejecución	in esecuzione	en cours
+wartet	waiting	en espera	in attesa	en attente
+angehalten	paused	en pausa	in pausa	en pause
+Ausführen	Run	Ejecutar	Esegui	Exécuter
+Stopp	Stop	Detener	Arresta	Arrêter
+Skript: {}	Script: {}	Script: {}	Script: {}	Script : {}
+Bild {}: {} von {} Brennstoff	Frame {}: {} of {} fuel	Fotograma {}: {} de {} de combustible	Fotogramma {}: {} di {} di carburante	Image {} : {} sur {} de carburant
 
 # the questions (ask.rs)
-eine Datei lesen	read a file
-eine Datei schreiben	write a file
-eine Adresse öffnen	open an address
-ein Programm starten	start a program
-eine Verbindung aufbauen	open a connection
-auf Verbindungen warten	wait for connections
-drucken	print
-Passwörter lesen	read passwords
-etwas außerhalb des Dokuments tun	do something outside the document
-Ein Skript von „{}“ möchte {}.	A script of “{}” wants to {}.
-Ein Skript von „{}“ möchte {}: {}	A script of “{}” wants to {}: {}
-Ein Skript möchte mehr, als es darf	A script wants more than it may
-Ablehnen	Refuse
+eine Datei lesen	read a file	leer un archivo	leggere un file	lire un fichier
+eine Datei schreiben	write a file	escribir un archivo	scrivere un file	écrire un fichier
+eine Adresse öffnen	open an address	abrir una dirección	aprire un indirizzo	ouvrir une adresse
+ein Programm starten	start a program	iniciar un programa	avviare un programma	lancer un programme
+eine Verbindung aufbauen	open a connection	establecer una conexión	stabilire una connessione	établir une connexion
+auf Verbindungen warten	wait for connections	esperar conexiones	attendere connessioni	attendre des connexions
+drucken	print	imprimir	stampare	imprimer
+Passwörter lesen	read passwords	leer contraseñas	leggere password	lire des mots de passe
+etwas außerhalb des Dokuments tun	do something outside the document	hacer algo fuera del documento	fare qualcosa al di fuori del documento	faire quelque chose en dehors du document
+Ein Skript von „{}“ möchte {}.	A script of “{}” wants to {}.	Un script de «{}» quiere {}.	Uno script di «{}» vuole {}.	Un script de « {} » veut {}.
+Ein Skript von „{}“ möchte {}: {}	A script of “{}” wants to {}: {}	Un script de «{}» quiere {}: {}	Uno script di «{}» vuole {}: {}	Un script de « {} » veut {} : {}
+Ein Skript möchte mehr, als es darf	A script wants more than it may	Un script quiere más de lo que se le permite	Uno script vuole più di quanto gli è consentito	Un script veut plus que ce qui lui est permis
+Ablehnen	Refuse	Denegar	Nega	Refuser
 
 # the console and the editor (console.rs, editor.rs)
-Es gibt keine Skripte, in denen die Zeile laufen könnte	There are no scripts the line could run in
-Skript ersetzen	Replace script
-Formatieren	Format
+Es gibt keine Skripte, in denen die Zeile laufen könnte	There are no scripts the line could run in	No hay scripts en los que pueda ejecutarse la línea	Non ci sono script in cui la riga possa essere eseguita	Il n'y a aucun script dans lequel la ligne pourrait s'exécuter
+Skript ersetzen	Replace script	Reemplazar script	Sostituisci script	Remplacer le script
+Formatieren	Format	Formatear	Formatta	Mettre en forme
 
 # timers and modules (host.rs)
-Zeitgeber des Skripts: Funktionen später ausführen, warten.	The script's timers: run functions later, wait.
-Ruft f einmal nach ms Millisekunden auf; gibt die Nummer des Zeitgebers.	Calls f once after ms milliseconds; gives the timer's number.
-Ruft f alle ms Millisekunden auf (mindestens 10); gibt die Nummer des Zeitgebers.	Calls f every ms milliseconds (at least 10); gives the timer's number.
-Hält einen Zeitgeber an; false, wenn es ihn nicht mehr gibt.	Stops a timer; false when it is gone already.
-Ein Promise, das nach ms Millisekunden erfüllt ist: await timer.sleep(500).	A promise fulfilled after ms milliseconds: await timer.sleep(500).
-{}: die Nummer muss eine Zahl sein	{}: the number must be a number
-{}: ms muss eine Zahl ab 0 sein	{}: ms must be a number from 0
-{}: zu viele Zeitgeber (mehr als {})	{}: too many timers (more than {})
-{}: f muss eine Funktion sein, nicht {}	{}: f must be a function, not {}
-die Datei ist kein UTF-8	the file is not UTF-8
-die Datei gibt es nicht, oder sie darf nicht gelesen werden	the file does not exist, or it may not be read
-das Dokument hat kein Skript dieses Namens	the document has no script of that name
+Zeitgeber des Skripts: Funktionen später ausführen, warten.	The script's timers: run functions later, wait.	Temporizadores del script: ejecutar funciones más tarde, esperar.	Timer dello script: eseguire funzioni più tardi, attendere.	Minuteurs du script : exécuter des fonctions plus tard, attendre.
+Ruft f einmal nach ms Millisekunden auf; gibt die Nummer des Zeitgebers.	Calls f once after ms milliseconds; gives the timer's number.	Llama a f una vez tras ms milisegundos; devuelve el número del temporizador.	Chiama f una volta dopo ms millisecondi; restituisce il numero del timer.	Appelle f une fois après ms millisecondes ; renvoie le numéro du minuteur.
+Ruft f alle ms Millisekunden auf (mindestens 10); gibt die Nummer des Zeitgebers.	Calls f every ms milliseconds (at least 10); gives the timer's number.	Llama a f cada ms milisegundos (al menos 10); devuelve el número del temporizador.	Chiama f ogni ms millisecondi (almeno 10); restituisce il numero del timer.	Appelle f toutes les ms millisecondes (au moins 10) ; renvoie le numéro du minuteur.
+Hält einen Zeitgeber an; false, wenn es ihn nicht mehr gibt.	Stops a timer; false when it is gone already.	Detiene un temporizador; false si ya no existe.	Ferma un timer; false se non esiste più.	Arrête un minuteur ; false s'il n'existe plus.
+Ein Promise, das nach ms Millisekunden erfüllt ist: await timer.sleep(500).	A promise fulfilled after ms milliseconds: await timer.sleep(500).	Una promesa que se cumple tras ms milisegundos: await timer.sleep(500).	Una promise che si risolve dopo ms millisecondi: await timer.sleep(500).	Une promesse tenue après ms millisecondes : await timer.sleep(500).
+{}: die Nummer muss eine Zahl sein	{}: the number must be a number	{}: el número del temporizador debe ser numérico	{}: il numero del timer deve essere un numero	{} : le numéro du minuteur doit être un nombre
+{}: ms muss eine Zahl ab 0 sein	{}: ms must be a number from 0	{}: ms debe ser un número a partir de 0	{}: ms deve essere un numero da 0 in su	{} : ms doit être un nombre à partir de 0
+{}: zu viele Zeitgeber (mehr als {})	{}: too many timers (more than {})	{}: demasiados temporizadores (más de {})	{}: troppi timer (più di {})	{} : trop de minuteurs (plus de {})
+{}: f muss eine Funktion sein, nicht {}	{}: f must be a function, not {}	{}: f debe ser una función, no {}	{}: f deve essere una funzione, non {}	{} : f doit être une fonction, pas {}
+die Datei ist kein UTF-8	the file is not UTF-8	el archivo no es UTF-8	il file non è UTF-8	le fichier n'est pas en UTF-8
+die Datei gibt es nicht, oder sie darf nicht gelesen werden	the file does not exist, or it may not be read	el archivo no existe o no se permite leerlo	il file non esiste o non è consentito leggerlo	le fichier n'existe pas ou sa lecture n'est pas permise
+das Dokument hat kein Skript dieses Namens	the document has no script of that name	el documento no tiene ningún script con ese nombre	il documento non ha nessuno script con questo nome	le document n'a aucun script de ce nom
 
 # the runner (runner.rs)
-{}: angehalten	{}: stopped
-Diese Skripte gibt es nicht	These scripts do not exist
-Die Skripte lassen sich nicht übersetzen	The scripts do not compile
-Zu viele Aufrufe warten	Too many calls are waiting
-Zu viele Aufrufe warten: das Ereignis {} geht verloren	Too many calls are waiting: the event {} is lost
-Diese Skripte sind aus	These scripts are off
-Konsole {}	Console {}
-{}: das Skript rechnete zu lange und wurde beendet – die App läuft weiter	{}: the script computed too long and was ended – the app goes on
-Zugriff wartet auf deine Antwort: {} {}	Access waits for your answer: {} {}
-Zugriff verweigert: {} {}	Access refused: {} {}
-Zugriff verweigert: {} {} – {}	Access refused: {} {} – {}
-Zugriff verweigert: {} {} – die Rechte der App erlauben es nicht	Access refused: {} {} – the app's permissions do not allow it
-Zugriff verweigert, bis du ihn erlaubst: {} {}	Access refused until you allow it: {} {}
-Fehler	Error
-Erlaubt für {}: {} – das Skript kann es noch einmal versuchen	Allowed for {}: {} – the script can try again
-Lässt sich nicht erlauben: {} ({})	Cannot be allowed: {} ({})
-Abgelehnt für {}: {}	Refused for {}: {}
+{}: angehalten	{}: stopped	{}: ejecución detenida	{}: esecuzione arrestata	{} : exécution arrêtée
+Diese Skripte gibt es nicht	These scripts do not exist	Estos scripts no existen	Questi script non esistono	Ces scripts n'existent pas
+Die Skripte lassen sich nicht übersetzen	The scripts do not compile	Los scripts no se pueden compilar	Gli script non si possono compilare	Les scripts ne se compilent pas
+Zu viele Aufrufe warten	Too many calls are waiting	Hay demasiadas llamadas en espera	Troppe chiamate in attesa	Trop d'appels en attente
+Zu viele Aufrufe warten: das Ereignis {} geht verloren	Too many calls are waiting: the event {} is lost	Hay demasiadas llamadas en espera: el evento {} se pierde	Troppe chiamate in attesa: l'evento {} va perso	Trop d'appels en attente : l'événement {} est perdu
+Diese Skripte sind aus	These scripts are off	Estos scripts están desactivados	Questi script sono disattivati	Ces scripts sont désactivés
+Konsole {}	Console {}	Consola {}	Console {}	Console {}
+{}: das Skript rechnete zu lange und wurde beendet – die App läuft weiter	{}: the script computed too long and was ended – the app goes on	{}: el script calculó demasiado tiempo y se detuvo – la aplicación sigue funcionando	{}: lo script ha calcolato troppo a lungo ed è stato terminato – l'app continua a funzionare	{} : le script a calculé trop longtemps et a été arrêté – l'application continue
+Zugriff wartet auf deine Antwort: {} {}	Access waits for your answer: {} {}	El acceso espera tu respuesta: {} {}	L'accesso attende la tua risposta: {} {}	L'accès attend votre réponse : {} {}
+Zugriff verweigert: {} {}	Access refused: {} {}	Acceso denegado: {} {}	Accesso negato: {} {}	Accès refusé : {} {}
+Zugriff verweigert: {} {} – {}	Access refused: {} {} – {}	Acceso denegado: {} {} – {}	Accesso negato: {} {} – {}	Accès refusé : {} {} – {}
+Zugriff verweigert: {} {} – die Rechte der App erlauben es nicht	Access refused: {} {} – the app's permissions do not allow it	Acceso denegado: {} {} – los permisos de la aplicación no lo permiten	Accesso negato: {} {} – i permessi dell'app non lo consentono	Accès refusé : {} {} – les autorisations de l'application ne le permettent pas
+Zugriff verweigert, bis du ihn erlaubst: {} {}	Access refused until you allow it: {} {}	Acceso denegado hasta que lo permitas: {} {}	Accesso negato finché non lo consenti: {} {}	Accès refusé jusqu'à ce que vous l'autorisiez : {} {}
+Fehler	Error	Error	Errore	Erreur
+Erlaubt für {}: {} – das Skript kann es noch einmal versuchen	Allowed for {}: {} – the script can try again	Permitido para {}: {} – el script puede volver a intentarlo	Consentito per {}: {} – lo script può riprovare	Autorisé pour {} : {} – le script peut réessayer
+Lässt sich nicht erlauben: {} ({})	Cannot be allowed: {} ({})	No se puede permitir: {} ({})	Non si può consentire: {} ({})	Impossible d'autoriser : {} ({})
+Abgelehnt für {}: {}	Refused for {}: {}	Denegado para {}: {}	Negato per {}: {}	Refusé pour {} : {}
 
 # ---- wave 2 (a): the debugger view and the object catalogue (debugger.rs, catalogue.rs)
-Debugger	Debugger
-Fortsetzen	Continue
-Anhalten	Pause
-Einzelschritt	Step into
-Prozedurschritt	Step over
-Ausführen bis Rücksprung	Step out
-Aufrufliste	Call stack
-Nur während ein Skript angehalten ist.	Only while a script is paused.
-Hauptprogramm	Main program
-Funktion ohne Namen	Function without a name
-Variablen	Variables
-Überwachen	Watch
-Haltepunkte	Breakpoints
-Lokal	Local
-Erfasst	Captured
-Global	Global
-… {} weitere	… {} more
-Dieser Aufruf hat keine Variablen.	This call has no variables.
-Die Variablen zeigt der Debugger, während ein Skript angehalten ist.	The debugger shows the variables while a script is paused.
-Haltepunkt	Breakpoint
-Schritt	Step
-{} hält in {}, Zeile {} ({})	{} is paused in {}, line {} ({})
-die Bedingung scheiterte: {}	the condition failed: {}
-Anhalten: das Skript hält bei seinem nächsten Schritt.	Pause: the script stops at its next step.
-Das Skript läuft: ein Haltepunkt oder Anhalten hält es an.	The script is running: a breakpoint or Pause stops it.
-Ein Klick links neben eine Zeilennummer oder F9 setzt einen Haltepunkt; Ausführen startet das Skript.	A click left of a line number or F9 sets a breakpoint; Run starts the script.
-Haltepunkt in Zeile {}: hält, wenn	Breakpoint on line {}: stops when
-Bedingung, z. B. n > 3	Condition, e.g. n > 3
-Ein Ausdruck in jfs; leer: ein Haltepunkt ohne Bedingung.	An expression in jfs; empty: a breakpoint without a condition.
-OK	OK
-Abbrechen	Cancel
-Bedingung: {}	Condition: {}
-Ausdruck, z. B. liste[0]	Expression, e.g. list[0]
-Ausdruck hinzufügen	Add expression
-Ausdruck entfernen	Remove expression
-Ausdrücke werden im gewählten Aufruf gelesen, ohne das Skript zu ändern.	Expressions are read in the chosen call, without changing the script.
-Noch kein Haltepunkt.	No breakpoint yet.
-wenn {}	when {}
-Bedingung …	Condition …
-Haltepunkt entfernen	Remove breakpoint
-Alle entfernen	Remove all
-Objektkatalog	Object catalogue
-Suchen	Search
-Globale Namen	Global names
-Typen	Types
-Die App beschreibt keine Objekte.	The app describes no objects.
-Nichts passt zur Suche.	Nothing matches the search.
-Umbenennen	Rename
-Neuer Name (an jeder Stelle im Skript)	New name (at every place in the script)
+Debugger	Debugger	Depurador	Debugger	Débogueur
+Fortsetzen	Continue	Continuar	Continua	Continuer
+Anhalten	Pause	Pausa	Pausa	Pause
+Einzelschritt	Step into	Paso a paso por instrucciones	Esegui istruzione	Pas à pas détaillé
+Prozedurschritt	Step over	Paso a paso por procedimientos	Esegui istruzione/routine	Pas à pas principal
+Ausführen bis Rücksprung	Step out	Paso a paso para salir	Esci da istruzione/routine	Pas à pas sortant
+Aufrufliste	Call stack	Pila de llamadas	Stack di chiamate	Pile des appels
+Nur während ein Skript angehalten ist.	Only while a script is paused.	Solo mientras un script está en pausa.	Solo mentre uno script è in pausa.	Seulement pendant qu'un script est en pause.
+Hauptprogramm	Main program	Programa principal	Programma principale	Programme principal
+Funktion ohne Namen	Function without a name	Función sin nombre	Funzione senza nome	Fonction sans nom
+Variablen	Variables	Variables	Variabili	Variables
+Überwachen	Watch	Inspección	Espressioni di controllo	Espions
+Haltepunkte	Breakpoints	Puntos de interrupción	Punti di interruzione	Points d'arrêt
+Lokal	Local	Locales	Locali	Locales
+Erfasst	Captured	Capturadas	Catturate	Capturées
+Global	Global	Globales	Globali	Globales
+… {} weitere	… {} more	… {} más	… altri {}	… {} de plus
+Dieser Aufruf hat keine Variablen.	This call has no variables.	Esta llamada no tiene variables.	Questa chiamata non ha variabili.	Cet appel n'a pas de variables.
+Die Variablen zeigt der Debugger, während ein Skript angehalten ist.	The debugger shows the variables while a script is paused.	El depurador muestra las variables mientras un script está en pausa.	Il debugger mostra le variabili mentre uno script è in pausa.	Le débogueur affiche les variables pendant qu'un script est en pause.
+Haltepunkt	Breakpoint	Punto de interrupción	Punto di interruzione	Point d'arrêt
+Schritt	Step	Paso	Passo	Pas
+{} hält in {}, Zeile {} ({})	{} is paused in {}, line {} ({})	{} está en pausa en {}, línea {} ({})	{} è in pausa in {}, riga {} ({})	{} est en pause dans {}, ligne {} ({})
+die Bedingung scheiterte: {}	the condition failed: {}	la condición falló: {}	la condizione non è riuscita: {}	la condition a échoué : {}
+Anhalten: das Skript hält bei seinem nächsten Schritt.	Pause: the script stops at its next step.	Pausa: el script se detiene en su siguiente paso.	Pausa: lo script si ferma al passo successivo.	Pause : le script s'arrête à sa prochaine étape.
+Das Skript läuft: ein Haltepunkt oder Anhalten hält es an.	The script is running: a breakpoint or Pause stops it.	El script se está ejecutando: un punto de interrupción o Pausa lo detiene.	Lo script è in esecuzione: un punto di interruzione o Pausa lo ferma.	Le script s'exécute : un point d'arrêt ou Pause l'arrête.
+Ein Klick links neben eine Zeilennummer oder F9 setzt einen Haltepunkt; Ausführen startet das Skript.	A click left of a line number or F9 sets a breakpoint; Run starts the script.	Un clic a la izquierda de un número de línea o F9 pone un punto de interrupción; Ejecutar inicia el script.	Un clic a sinistra di un numero di riga o F9 imposta un punto di interruzione; Esegui avvia lo script.	Un clic à gauche d'un numéro de ligne ou F9 place un point d'arrêt ; Exécuter lance le script.
+Haltepunkt in Zeile {}: hält, wenn	Breakpoint on line {}: stops when	Punto de interrupción en la línea {}: se detiene cuando	Punto di interruzione alla riga {}: si ferma quando	Point d'arrêt à la ligne {} : s'arrête quand
+Bedingung, z. B. n > 3	Condition, e.g. n > 3	Condición, p. ej. n > 3	Condizione, ad es. n > 3	Condition, p. ex. n > 3
+Ein Ausdruck in jfs; leer: ein Haltepunkt ohne Bedingung.	An expression in jfs; empty: a breakpoint without a condition.	Una expresión en jfs; vacía: un punto de interrupción sin condición.	Un'espressione in jfs; vuota: un punto di interruzione senza condizione.	Une expression en jfs ; vide : un point d'arrêt sans condition.
+OK	OK	Aceptar	OK	OK
+Abbrechen	Cancel	Cancelar	Annulla	Annuler
+Bedingung: {}	Condition: {}	Condición: {}	Condizione: {}	Condition : {}
+Ausdruck, z. B. liste[0]	Expression, e.g. list[0]	Expresión, p. ej. lista[0]	Espressione, ad es. lista[0]	Expression, p. ex. liste[0]
+Ausdruck hinzufügen	Add expression	Agregar expresión	Aggiungi espressione	Ajouter une expression
+Ausdruck entfernen	Remove expression	Quitar expresión	Rimuovi espressione	Supprimer l'expression
+Ausdrücke werden im gewählten Aufruf gelesen, ohne das Skript zu ändern.	Expressions are read in the chosen call, without changing the script.	Las expresiones se leen en la llamada elegida, sin cambiar el script.	Le espressioni vengono lette nella chiamata scelta, senza modificare lo script.	Les expressions sont lues dans l'appel choisi, sans modifier le script.
+Noch kein Haltepunkt.	No breakpoint yet.	Aún no hay puntos de interrupción.	Ancora nessun punto di interruzione.	Aucun point d'arrêt pour l'instant.
+wenn {}	when {}	cuando {}	quando {}	quand {}
+Bedingung …	Condition …	Condición …	Condizione …	Condition …
+Haltepunkt entfernen	Remove breakpoint	Quitar punto de interrupción	Rimuovi punto di interruzione	Supprimer le point d'arrêt
+Alle entfernen	Remove all	Quitar todos	Rimuovi tutti	Tout supprimer
+Objektkatalog	Object catalogue	Catálogo de objetos	Catalogo oggetti	Catalogue d'objets
+Suchen	Search	Buscar	Cerca	Rechercher
+Globale Namen	Global names	Nombres globales	Nomi globali	Noms globaux
+Typen	Types	Tipos	Tipi	Types
+Die App beschreibt keine Objekte.	The app describes no objects.	La aplicación no describe ningún objeto.	L'app non descrive nessun oggetto.	L'application ne décrit aucun objet.
+Nichts passt zur Suche.	Nothing matches the search.	Nada coincide con la búsqueda.	Nessun risultato per la ricerca.	Rien ne correspond à la recherche.
+Umbenennen	Rename	Cambiar nombre	Rinomina	Renommer
+Neuer Name (an jeder Stelle im Skript)	New name (at every place in the script)	Nombre nuevo (en todos los lugares del script)	Nuovo nome (in ogni punto dello script)	Nouveau nom (à chaque endroit du script)
 
 # ---- wave 2 (b): the window "Skripte" and the trust bar (scripts.rs, trust.rs)
 # the questions: what allowing grants, how long (ask.rs, rights.rs)
-eine Bibliothek laden	load a library
-mit der Anmeldung starten	start when you sign in
-Töne ausgeben	play sounds
-ein globales Tastenkürzel belegen	take a global shortcut
-den Bildschirm aufnehmen	capture the screen
-den Standort lesen	read the location
-die Bewegungssensoren lesen	read the motion sensors
-eine Datei lesen, die du der App gegeben hast	read a file you gave the app
-Erlauben gilt für {} – bis „{}“ geschlossen wird.	Allowing it covers {} – until “{}” is closed.
-Erlauben, solange das Dokument offen ist	Allow while the document is open
-genau die Datei {} (lesen)	exactly the file {} (read)
-genau die Datei {} (lesen und schreiben)	exactly the file {} (read and write)
-jede Adresse mit {}:, nicht nur diese	every address with {}:, not only this one
-jedes Programm namens {}, wo das System es findet	every program named {}, wherever the system finds it
-genau das Programm {}	exactly the program {}
-genau die Bibliothek {}	exactly the library {}
-Verbindungen zu genau {}	connections to exactly {}
-Verbindungen annehmen auf genau {}	accepting connections on exactly {}
-das Drucken, so oft das Skript will	printing, as often as the script wants
-alle Passwörter und Schlüssel der App im System, nicht nur diesen	all of the app's passwords and keys in the system, not only this one
-den Start der App mit der Anmeldung	starting the app when you sign in
-die Ausgabe von Tönen	playing sounds
-alle globalen Tastenkürzel, nicht nur dieses	all global shortcuts, not only this one
-Bilder des ganzen Bildschirms	pictures of the whole screen
-den Standort des Geräts	the device's location
-die Bewegungssensoren des Geräts	the device's motion sensors
-alle Dateien, die du der App gegeben hast, nicht nur diese	all files you gave the app, not only this one
-lässt sich nicht einzeln erlauben	cannot be allowed on its own
-lässt sich nicht einzeln erlauben: kein gültiger Pfad	cannot be allowed on its own: not a valid path
-lässt sich nicht einzeln erlauben: der Pfad enthält ein Zeichen, das in den Regeln mehr als sich selbst bedeutet (Leerzeichen, * ? $ # ")	cannot be allowed on its own: the path has a character that means more than itself in the rules (blank, * ? $ # ")
-lässt sich nicht einzeln erlauben: der Name enthält ein Zeichen, das in den Regeln mehr als sich selbst bedeutet (Leerzeichen, * ? $ # ")	cannot be allowed on its own: the name has a character that means more than itself in the rules (blank, * ? $ # ")
-lässt sich nicht erlauben: der Ordner gehört der App (ihre Einstellungen, Daten und die Skripte des Anwenders)	cannot be allowed: the folder is the app's (its settings, its data and the user's scripts)
-lässt sich nicht einzeln erlauben: keine Adresse mit einem Schema	cannot be allowed on its own: not an address with a scheme
-lässt sich nicht einzeln erlauben: eine Regel für einen Namen öffnete auch Port 53 zu jeder Adresse	cannot be allowed on its own: a rule for a name would also open port 53 to every address
-lässt sich nicht einzeln erlauben: keine einzelne Adresse mit Port	cannot be allowed on its own: not one address with a port
+eine Bibliothek laden	load a library	cargar una biblioteca	caricare una libreria	charger une bibliothèque
+mit der Anmeldung starten	start when you sign in	iniciarse al iniciar sesión	avviarsi all'accesso	démarrer à l'ouverture de session
+Töne ausgeben	play sounds	reproducir sonidos	riprodurre suoni	jouer des sons
+ein globales Tastenkürzel belegen	take a global shortcut	reservar un atajo de teclado global	assegnare una scorciatoia da tastiera globale	réserver un raccourci clavier global
+den Bildschirm aufnehmen	capture the screen	capturar la pantalla	catturare lo schermo	capturer l'écran
+den Standort lesen	read the location	leer la ubicación	leggere la posizione	lire la position
+die Bewegungssensoren lesen	read the motion sensors	leer los sensores de movimiento	leggere i sensori di movimento	lire les capteurs de mouvement
+eine Datei lesen, die du der App gegeben hast	read a file you gave the app	leer un archivo que diste a la aplicación	leggere un file che hai dato all'app	lire un fichier que vous avez donné à l'application
+Erlauben gilt für {} – bis „{}“ geschlossen wird.	Allowing it covers {} – until “{}” is closed.	Permitirlo cubre {} – hasta que se cierre «{}».	Consentirlo copre {} – finché «{}» non viene chiuso.	L'autoriser couvre {} – jusqu'à la fermeture de « {} ».
+Erlauben, solange das Dokument offen ist	Allow while the document is open	Permitir mientras el documento esté abierto	Consenti finché il documento è aperto	Autoriser tant que le document est ouvert
+genau die Datei {} (lesen)	exactly the file {} (read)	exactamente el archivo {} (leer)	esattamente il file {} (lettura)	exactement le fichier {} (lecture)
+genau die Datei {} (lesen und schreiben)	exactly the file {} (read and write)	exactamente el archivo {} (leer y escribir)	esattamente il file {} (lettura e scrittura)	exactement le fichier {} (lecture et écriture)
+jede Adresse mit {}:, nicht nur diese	every address with {}:, not only this one	cualquier dirección con {}:, no solo esta	qualsiasi indirizzo con {}:, non solo questo	toute adresse en {}:, pas seulement celle-ci
+jedes Programm namens {}, wo das System es findet	every program named {}, wherever the system finds it	cualquier programa llamado {}, dondequiera que lo encuentre el sistema	qualsiasi programma di nome {}, ovunque il sistema lo trovi	tout programme nommé {}, où que le système le trouve
+genau das Programm {}	exactly the program {}	exactamente el programa {}	esattamente il programma {}	exactement le programme {}
+genau die Bibliothek {}	exactly the library {}	exactamente la biblioteca {}	esattamente la libreria {}	exactement la bibliothèque {}
+Verbindungen zu genau {}	connections to exactly {}	conexiones exactamente a {}	connessioni esattamente verso {}	les connexions vers exactement {}
+Verbindungen annehmen auf genau {}	accepting connections on exactly {}	aceptar conexiones exactamente en {}	accettare connessioni esattamente su {}	accepter des connexions exactement sur {}
+das Drucken, so oft das Skript will	printing, as often as the script wants	la impresión, tantas veces como quiera el script	la stampa, tutte le volte che lo script vuole	l'impression, aussi souvent que le script le veut
+alle Passwörter und Schlüssel der App im System, nicht nur diesen	all of the app's passwords and keys in the system, not only this one	todas las contraseñas y claves de la aplicación en el sistema, no solo esta	tutte le password e le chiavi dell'app nel sistema, non solo questa	tous les mots de passe et clés de l'application dans le système, pas seulement celui-ci
+den Start der App mit der Anmeldung	starting the app when you sign in	el inicio de la aplicación al iniciar sesión	l'avvio dell'app all'accesso	le démarrage de l'application à l'ouverture de session
+die Ausgabe von Tönen	playing sounds	la reproducción de sonidos	la riproduzione di suoni	la lecture de sons
+alle globalen Tastenkürzel, nicht nur dieses	all global shortcuts, not only this one	todos los atajos de teclado globales, no solo este	tutte le scorciatoie da tastiera globali, non solo questa	tous les raccourcis clavier globaux, pas seulement celui-ci
+Bilder des ganzen Bildschirms	pictures of the whole screen	imágenes de toda la pantalla	immagini dell'intero schermo	des images de tout l'écran
+den Standort des Geräts	the device's location	la ubicación del dispositivo	la posizione del dispositivo	la position de l'appareil
+die Bewegungssensoren des Geräts	the device's motion sensors	los sensores de movimiento del dispositivo	i sensori di movimento del dispositivo	les capteurs de mouvement de l'appareil
+alle Dateien, die du der App gegeben hast, nicht nur diese	all files you gave the app, not only this one	todos los archivos que diste a la aplicación, no solo este	tutti i file che hai dato all'app, non solo questo	tous les fichiers que vous avez donnés à l'application, pas seulement celui-ci
+lässt sich nicht einzeln erlauben	cannot be allowed on its own	no se puede permitir por separado	non si può consentire singolarmente	ne peut pas être autorisé à part
+lässt sich nicht einzeln erlauben: kein gültiger Pfad	cannot be allowed on its own: not a valid path	no se puede permitir por separado: no es una ruta válida	non si può consentire singolarmente: non è un percorso valido	ne peut pas être autorisé à part : chemin non valide
+lässt sich nicht einzeln erlauben: der Pfad enthält ein Zeichen, das in den Regeln mehr als sich selbst bedeutet (Leerzeichen, * ? $ # ")	cannot be allowed on its own: the path has a character that means more than itself in the rules (blank, * ? $ # ")	no se puede permitir por separado: la ruta contiene un carácter que en las reglas significa algo más que sí mismo (espacio, * ? $ # ")	non si può consentire singolarmente: il percorso contiene un carattere che nelle regole significa più di se stesso (spazio, * ? $ # ")	ne peut pas être autorisé à part : le chemin contient un caractère qui, dans les règles, signifie plus que lui-même (espace, * ? $ # ")
+lässt sich nicht einzeln erlauben: der Name enthält ein Zeichen, das in den Regeln mehr als sich selbst bedeutet (Leerzeichen, * ? $ # ")	cannot be allowed on its own: the name has a character that means more than itself in the rules (blank, * ? $ # ")	no se puede permitir por separado: el nombre contiene un carácter que en las reglas significa algo más que sí mismo (espacio, * ? $ # ")	non si può consentire singolarmente: il nome contiene un carattere che nelle regole significa più di se stesso (spazio, * ? $ # ")	ne peut pas être autorisé à part : le nom contient un caractère qui, dans les règles, signifie plus que lui-même (espace, * ? $ # ")
+lässt sich nicht erlauben: der Ordner gehört der App (ihre Einstellungen, Daten und die Skripte des Anwenders)	cannot be allowed: the folder is the app's (its settings, its data and the user's scripts)	no se puede permitir: la carpeta es de la aplicación (su configuración, sus datos y los scripts del usuario)	non si può consentire: la cartella appartiene all'app (le sue impostazioni, i suoi dati e gli script dell'utente)	ne peut pas être autorisé : le dossier appartient à l'application (ses paramètres, ses données et les scripts de l'utilisateur)
+lässt sich nicht einzeln erlauben: keine Adresse mit einem Schema	cannot be allowed on its own: not an address with a scheme	no se puede permitir por separado: no es una dirección con esquema	non si può consentire singolarmente: non è un indirizzo con uno schema	ne peut pas être autorisé à part : pas une adresse avec un schéma
+lässt sich nicht einzeln erlauben: eine Regel für einen Namen öffnete auch Port 53 zu jeder Adresse	cannot be allowed on its own: a rule for a name would also open port 53 to every address	no se puede permitir por separado: una regla para un nombre abriría también el puerto 53 a cualquier dirección	non si può consentire singolarmente: una regola per un nome aprirebbe anche la porta 53 verso qualsiasi indirizzo	ne peut pas être autorisé à part : une règle pour un nom ouvrirait aussi le port 53 vers toute adresse
+lässt sich nicht einzeln erlauben: keine einzelne Adresse mit Port	cannot be allowed on its own: not one address with a port	no se puede permitir por separado: no es una única dirección con puerto	non si può consentire singolarmente: non è un singolo indirizzo con porta	ne peut pas être autorisé à part : pas une adresse unique avec port
 
 # the trust bar and the trust store (trust.rs)
-Dieses Dokument enthält Skripte	This document contains scripts
-Die Skripte von „{}“ sind aus.	The scripts of “{}” are off.
-Die Skripte von „{}“ haben sich geändert, seit du dem Dokument vertraut hast; sie sind aus.	The scripts of “{}” changed since you trusted the document; they are off.
-Auch eingeschaltet dürfen sie nur mit dem Dokument arbeiten; für alles andere fragen sie.	Even when on, they may only work with the document; for anything else they ask.
-Einmal ausführen	Run once
-Diesem Dokument vertrauen	Trust this document
-Die Skripte von „{}“ laufen, diesmal	The scripts of “{}” run, this time
-Die Skripte von „{}“ bleiben aus	The scripts of “{}” stay off
-„{}“ ist vertraut: seine Skripte laufen	“{}” is trusted: its scripts run
-„{}“ ist jetzt vertraut: seine Skripte laufen beim nächsten Öffnen ohne Frage	“{}” is trusted now: its scripts run without asking when it opens next
-„{}“ ist nicht mehr vertraut: beim nächsten Öffnen fragt die Leiste wieder	“{}” is no longer trusted: the bar asks again when it opens next
-Das Vertrauen ließ sich nicht speichern ({})	The trust could not be saved ({})
-Die Liste war beschädigt; gelesen ist, was lesbar war ({}).	The list was damaged; what was readable is read ({}).
-Keinem Dokument wird vertraut.	No document is trusted.
-Aus der Liste nehmen	Remove from the list
-Vertrauen	Trust
-Vertraute Dokumente	Trusted documents
+Dieses Dokument enthält Skripte	This document contains scripts	Este documento contiene scripts	Questo documento contiene script	Ce document contient des scripts
+Die Skripte von „{}“ sind aus.	The scripts of “{}” are off.	Los scripts de «{}» están desactivados.	Gli script di «{}» sono disattivati.	Les scripts de « {} » sont désactivés.
+Die Skripte von „{}“ haben sich geändert, seit du dem Dokument vertraut hast; sie sind aus.	The scripts of “{}” changed since you trusted the document; they are off.	Los scripts de «{}» cambiaron desde que confiaste en el documento; están desactivados.	Gli script di «{}» sono cambiati da quando hai considerato attendibile il documento; sono disattivati.	Les scripts de « {} » ont changé depuis que vous avez fait confiance au document ; ils sont désactivés.
+Auch eingeschaltet dürfen sie nur mit dem Dokument arbeiten; für alles andere fragen sie.	Even when on, they may only work with the document; for anything else they ask.	Aun activados, solo pueden trabajar con el documento; para todo lo demás, preguntan.	Anche attivati, possono lavorare solo con il documento; per tutto il resto chiedono.	Même activés, ils ne peuvent travailler qu'avec le document ; pour tout le reste, ils demandent.
+Einmal ausführen	Run once	Ejecutar una vez	Esegui una volta	Exécuter une fois
+Diesem Dokument vertrauen	Trust this document	Confiar en este documento	Considera attendibile questo documento	Faire confiance à ce document
+Die Skripte von „{}“ laufen, diesmal	The scripts of “{}” run, this time	Los scripts de «{}» se ejecutan, esta vez	Gli script di «{}» vengono eseguiti, per questa volta	Les scripts de « {} » s'exécutent, pour cette fois
+Die Skripte von „{}“ bleiben aus	The scripts of “{}” stay off	Los scripts de «{}» siguen desactivados	Gli script di «{}» restano disattivati	Les scripts de « {} » restent désactivés
+„{}“ ist vertraut: seine Skripte laufen	“{}” is trusted: its scripts run	«{}» es de confianza: sus scripts se ejecutan	«{}» è attendibile: i suoi script vengono eseguiti	« {} » est de confiance : ses scripts s'exécutent
+„{}“ ist jetzt vertraut: seine Skripte laufen beim nächsten Öffnen ohne Frage	“{}” is trusted now: its scripts run without asking when it opens next	«{}» ahora es de confianza: sus scripts se ejecutarán sin preguntar la próxima vez que se abra	«{}» ora è attendibile: i suoi script verranno eseguiti senza chiedere alla prossima apertura	« {} » est maintenant de confiance : ses scripts s'exécuteront sans question à sa prochaine ouverture
+„{}“ ist nicht mehr vertraut: beim nächsten Öffnen fragt die Leiste wieder	“{}” is no longer trusted: the bar asks again when it opens next	«{}» ya no es de confianza: la barra volverá a preguntar la próxima vez que se abra	«{}» non è più attendibile: alla prossima apertura la barra chiederà di nuovo	« {} » n'est plus de confiance : la barre demandera à nouveau à sa prochaine ouverture
+Das Vertrauen ließ sich nicht speichern ({})	The trust could not be saved ({})	No se pudo guardar la confianza ({})	Non è stato possibile salvare l'attendibilità ({})	Impossible d'enregistrer la confiance ({})
+Die Liste war beschädigt; gelesen ist, was lesbar war ({}).	The list was damaged; what was readable is read ({}).	La lista estaba dañada; se ha leído lo que era legible ({}).	L'elenco era danneggiato; è stato letto ciò che era leggibile ({}).	La liste était endommagée ; ce qui était lisible a été lu ({}).
+Keinem Dokument wird vertraut.	No document is trusted.	No se confía en ningún documento.	Nessun documento è attendibile.	Aucun document n'est de confiance.
+Aus der Liste nehmen	Remove from the list	Quitar de la lista	Rimuovi dall'elenco	Retirer de la liste
+Vertrauen	Trust	Confianza	Attendibilità	Confiance
+Vertraute Dokumente	Trusted documents	Documentos de confianza	Documenti attendibili	Documents de confiance
 
 # the window "Skripte" (scripts.rs)
-Skripte	Scripts
-nicht geladen	not loaded
-Wähle ein Skript: seine Funktionen lassen sich ausführen und an Schaltflächen und Tastenkürzel hängen.	Choose a script: its functions can be run and bound to buttons and shortcuts.
-Eingeschaltet	On
-{}: eingeschaltet	{}: on
-{}: ausgeschaltet	{}: off
-Skript ausführen	Run script
-Neu starten	Restart
-Vertraut: läuft beim Öffnen ohne Frage	Trusted: runs without asking when it opens
-Nicht vertraut: die Leiste fragt	Not trusted: the bar asks
-Nicht vertraut: diesmal eingeschaltet	Not trusted: on this time
-Nicht vertraut: aus	Not trusted: off
-Vertrauen entfernen	Remove trust
-Keine Funktion ohne Parameter	No function without parameters
-Funktionen	Functions
-Funktion ausführen	Run function
-In der Symbolleiste	On the tool bar
-Tastenkürzel:	Shortcut:
-Kein Tastenkürzel	No shortcut
-Vertraute Dokumente ({})	Trusted documents ({})
-Die Belegungen waren beschädigt; gelesen ist, was lesbar war ({}).	The bindings were damaged; what was readable is read ({}).
-Die Belegungen ließen sich nicht speichern ({})	The bindings could not be saved ({})
-Mehr als {} Belegungen gibt es nicht	There are no more than {} bindings
-{}: das Skript gibt es nicht, oder es lässt sich nicht lesen	{}: the script does not exist, or it cannot be read
-{}: die Skripte von „{}“ sind aus	{}: the scripts of “{}” are off
+Skripte	Scripts	Scripts	Script	Scripts
+nicht geladen	not loaded	no cargado	non caricato	non chargé
+Wähle ein Skript: seine Funktionen lassen sich ausführen und an Schaltflächen und Tastenkürzel hängen.	Choose a script: its functions can be run and bound to buttons and shortcuts.	Elige un script: sus funciones se pueden ejecutar y asignar a botones y atajos de teclado.	Scegli uno script: le sue funzioni si possono eseguire e assegnare a pulsanti e scorciatoie da tastiera.	Choisissez un script : ses fonctions peuvent être exécutées et associées à des boutons et à des raccourcis clavier.
+Eingeschaltet	On	Activado	Attivato	Activé
+{}: eingeschaltet	{}: on	{}: scripts activados	{}: script attivati	{} : scripts activés
+{}: ausgeschaltet	{}: off	{}: scripts desactivados	{}: script disattivati	{} : scripts désactivés
+Skript ausführen	Run script	Ejecutar script	Esegui script	Exécuter le script
+Neu starten	Restart	Reiniciar	Riavvia	Redémarrer
+Vertraut: läuft beim Öffnen ohne Frage	Trusted: runs without asking when it opens	De confianza: se ejecuta al abrir sin preguntar	Attendibile: viene eseguito all'apertura senza chiedere	De confiance : s'exécute à l'ouverture sans question
+Nicht vertraut: die Leiste fragt	Not trusted: the bar asks	No es de confianza: la barra pregunta	Non attendibile: la barra chiede	Pas de confiance : la barre demande
+Nicht vertraut: diesmal eingeschaltet	Not trusted: on this time	No es de confianza: activado esta vez	Non attendibile: attivato per questa volta	Pas de confiance : activé cette fois
+Nicht vertraut: aus	Not trusted: off	No es de confianza: desactivado	Non attendibile: disattivato	Pas de confiance : désactivé
+Vertrauen entfernen	Remove trust	Quitar la confianza	Rimuovi attendibilità	Retirer la confiance
+Keine Funktion ohne Parameter	No function without parameters	Ninguna función sin parámetros	Nessuna funzione senza parametri	Aucune fonction sans paramètres
+Funktionen	Functions	Funciones	Funzioni	Fonctions
+Funktion ausführen	Run function	Ejecutar función	Esegui funzione	Exécuter la fonction
+In der Symbolleiste	On the tool bar	En la barra de herramientas	Nella barra degli strumenti	Dans la barre d'outils
+Tastenkürzel:	Shortcut:	Atajo de teclado:	Scorciatoia da tastiera:	Raccourci clavier :
+Kein Tastenkürzel	No shortcut	Sin atajo de teclado	Nessuna scorciatoia	Aucun raccourci
+Vertraute Dokumente ({})	Trusted documents ({})	Documentos de confianza ({})	Documenti attendibili ({})	Documents de confiance ({})
+Die Belegungen waren beschädigt; gelesen ist, was lesbar war ({}).	The bindings were damaged; what was readable is read ({}).	Las asignaciones estaban dañadas; se ha leído lo que era legible ({}).	Le assegnazioni erano danneggiate; è stato letto ciò che era leggibile ({}).	Les associations étaient endommagées ; ce qui était lisible a été lu ({}).
+Die Belegungen ließen sich nicht speichern ({})	The bindings could not be saved ({})	No se pudieron guardar las asignaciones ({})	Non è stato possibile salvare le assegnazioni ({})	Impossible d'enregistrer les associations ({})
+Mehr als {} Belegungen gibt es nicht	There are no more than {} bindings	No puede haber más de {} asignaciones	Non ci possono essere più di {} assegnazioni	Il ne peut pas y avoir plus de {} associations
+{}: das Skript gibt es nicht, oder es lässt sich nicht lesen	{}: the script does not exist, or it cannot be read	{}: el script no existe o no se puede leer	{}: lo script non esiste o non si può leggere	{} : le script n'existe pas ou ne peut pas être lu
+{}: die Skripte von „{}“ sind aus	{}: the scripts of “{}” are off	{}: los scripts de «{}» están desactivados	{}: gli script di «{}» sono disattivati	{} : les scripts de « {} » sont désactivés

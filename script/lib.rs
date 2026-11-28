@@ -131,7 +131,8 @@
 // in ast.rs.
 //
 // (S3, G9) messages in the app's language (msg.rs, docs/HOST.md "The language of the messages"):
-//   set_language(code) -> code   "de" (the default), "en" or a BCP 47 tag for the whole process;
+//   set_language(code) -> code   "de" (the default), "en", "es", "it", "fr" (S6) or a BCP 47 tag
+//                                for the whole process;
 //                                a code without a column of the table takes English, "" German;
 //                                language(), languages()
 //   what follows it              compile errors and warnings, run-time errors and the messages

@@ -2,11 +2,12 @@
 // host's language
 //
 //   set_language(code) -> code   the language of every text JFScript makes from now on, for the
-//                                whole process (as JFLib's UI language is): "de", "en" or a BCP 47
-//                                tag ("en-GB" takes "en"); a code the table has no column for
-//                                takes English, "" German.  Gives the code of the column taken
+//                                whole process (as JFLib's UI language is): "de", "en", "es",
+//                                "it", "fr" or a BCP 47 tag ("en-GB" takes "en", "fr-CH" "fr"); a
+//                                code the table has no column for takes English, "" German.
+//                                Gives the code of the column taken
 //   language()                   the code of the current column ("de" until set_language)
-//   languages()                  the codes of the table's columns ("de", "en")
+//   languages()                  the codes of the table's columns ("de", "en", "es", "it", "fr")
 //   t!("Text")                   the text in the current language (&'static str); the German
 //                                text is the key
 //   tf!("Text {} {}", a, b)      the text in the current language with its placeholders filled
@@ -19,8 +20,9 @@
 //   tr(text)                     such a key in the current language
 //
 // The table is locales/messages.tsv, in the form of JFLib's translations (ui::i18n, the apps'
-// locales/ui.tsv): tab-separated UTF-8, the first row the language codes ("de\ten"), then one
-// row per text with the German text first and the other languages after it; empty lines and
+// locales/ui.tsv): tab-separated UTF-8, the first row the language codes ("de\ten\tes\tit\tfr",
+// S6: the columns and their order of JFDiagrammer's ui.tsv), then one row per text with the
+// German text first and the other languages after it; empty lines and
 // lines starting with # are skipped, the cells are taken as they are (no escapes).  A cell that is
 // missing or empty shows the English text (in a third language), else the German one, as
 // JFLib's t() does.  Placeholders: {} in order, {0} {1} by position (for a language that needs
@@ -34,8 +36,8 @@
 // two threads that build it at once write the same values).
 //
 // scripttest (group scriptmsg) reads the sources: every key of t!, tf! and de! needs a row with
-// an English cell and the same placeholders, every row a key, and a literal that reads like a
-// German text outside these macros fails the check.
+// a cell in every language and the same placeholders, every row a key, and a literal that reads
+// like a German text outside these macros fails the check.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -80,9 +82,9 @@ macro_rules! de {
 static LANG: AtomicUsize = AtomicUsize::new(0);
 
 /// set the language of JFScript's messages and of the texts of its language services for the
-/// whole process: "de", "en" or a BCP 47 tag ("en-US" takes "en"); a code the table has no
-/// column for takes English, "" German (as without a call).  Gives the code of the column taken.
-/// Names, keywords and a host's own texts stay as they are
+/// whole process: "de", "en", "es", "it", "fr" or a BCP 47 tag ("en-US" takes "en", "fr-CH"
+/// "fr"); a code the table has no column for takes English, "" German (as without a call).
+/// Gives the code of the column taken.  Names, keywords and a host's own texts stay as they are
 pub fn set_language(code: &str) -> &'static str {
     let k = column(code);
     LANG.store(k, Ordering::Relaxed);
@@ -94,7 +96,7 @@ pub fn language() -> &'static str {
     languages_iter().nth(LANG.load(Ordering::Relaxed)).unwrap_or("de")
 }
 
-/// the codes of the languages JFScript has texts in ("de", "en")
+/// the codes of the languages JFScript has texts in ("de", "en", "es", "it", "fr")
 pub fn languages() -> Vec<&'static str> {
     languages_iter().collect()
 }
