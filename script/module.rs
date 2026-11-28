@@ -47,7 +47,10 @@
 // neither declared, known nor of a script before is an error); Err: the errors, the VM is as it
 // was and goes on (the next script); an error while it runs ends only that invocation, and what it
 // declared so far stays.  Errors and traces name `name` as written (no path rules), vm.global finds
-// their names too.  At most MAX_UNITS scripts and modules together.
+// their names too.  At most MAX_SCRIPTS further scripts, apart from the MAX_UNITS modules (S4: a
+// console runs each of its lines as a further script, so a long session must not use up the
+// room of the imports, nor the imports the console's).  Every script stays linked, since its
+// functions can live on in closures and listeners: each costs the memory of its code.
 
 use alloc::format;
 use alloc::string::String;
@@ -60,8 +63,10 @@ use crate::heap::{self, Obj, Value};
 use crate::vm::{builtin_of, msg, Cx, ErrorKind, Exc, Frame, Host, TraceLine, Vm, Warning, MAX_WARNINGS};
 use crate::{Diagnostic, Program};
 
-/// modules per VM at most (the program included)
+/// modules per VM at most (the program included; further scripts count apart)
 pub(crate) const MAX_UNITS: usize = 256;
+/// (S4) further scripts per VM at most (Vm::add_script; a console's lines)
+pub(crate) const MAX_SCRIPTS: usize = 65_535;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum UnitState {
@@ -193,7 +198,7 @@ impl Vm {
             self.stack.push(m);
             return Ok(false);
         }
-        if self.units.len() >= MAX_UNITS {
+        if self.unit_counts().0 >= MAX_UNITS {
             return msg(tf!("Zu viele Module (mehr als {})", MAX_UNITS - 1));
         }
         let (mark, was) = (self.nroots.len(), self.in_native);
@@ -226,6 +231,12 @@ impl Vm {
         self.stack.truncate(to + 1);
         self.frames.push(Frame { proto: pbase, closure: None, base: to as u32 + 1, pc: 0 });
         Ok(true)
+    }
+
+    /// (S4) the units linked: (the program and its modules, the further scripts)
+    fn unit_counts(&self) -> (usize, usize) {
+        let scripts = self.units.iter().filter(|u| u.script).count();
+        (self.units.len() - scripts, scripts)
     }
 
     /// the chain of imports when unit u's top-level code runs (outermost first, u again at the
@@ -361,8 +372,8 @@ impl Vm {
         if self.busy() {
             return Err(refuse(String::from(t!("Die VM ist noch beschäftigt – erst run() bis zum Ende"))));
         }
-        if self.units.len() >= MAX_UNITS {
-            return Err(refuse(tf!("Zu viele Skripte (mehr als {})", MAX_UNITS - 1)));
+        if self.unit_counts().1 >= MAX_SCRIPTS {
+            return Err(refuse(tf!("Zu viele Skripte (mehr als {})", MAX_SCRIPTS)));
         }
         let (mut names, mut places) = (Vec::new(), Vec::new());
         for (i, u) in self.units.iter().enumerate() {

@@ -24,8 +24,10 @@
 //                              that is on and holds the object becomes an invocation; bubbling is
 //                              the app's (it emits for the parent next)
 //   console_line(set, line)    a console's input in the set's context: an expression's value comes
-//                              back as a Result line, a statement runs as a further script of the
-//                              set (Vm::add_script: its top-level names stay for later lines); the
+//                              back as a Result line (each line `let __konsole = (line)`, one
+//                              variable for all), a statement runs as a further script of the
+//                              set (Vm::add_script: its top-level names stay for later lines; a
+//                              VM takes 65 535 of them, apart from its modules); the
 //                              user's set takes lines also after stop (they run, nothing else
 //                              does), a document's set that is off takes none
 //   tick(now_ms, &mut host) -> TickStats   one UI frame: due timers, then slices of the sets
@@ -75,6 +77,8 @@ pub const SLICE_MIN: u64 = 1_000;
 pub const QUEUE_MAX: usize = 10_000;
 /// lines kept until take_lines
 pub const LINES_MAX: usize = 10_000;
+/// the global a console expression's value lands in (every line's the same)
+pub const CONSOLE_VAR: &str = "__konsole";
 
 /// the runner's limits
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -697,10 +701,11 @@ impl Runner {
         let n = s.console_n;
         let name = tf!("Konsole {}", n);
         let (src, var) = if script::debug::check_expr(line).is_ok() {
-            let var = format!("__konsole{}", n);
-            let head = format!("let {} = (", var);
+            // (one variable for every line: a later script's let of the same name assigns it,
+            // so the lines add no globals and keep only the last value alive)
+            let head = format!("let {} = (", CONSOLE_VAR);
             let len = head.chars().count() as u32;
-            (format!("{}{})", head, line), Some((var, len)))
+            (format!("{}{})", head, line), Some((String::from(CONSOLE_VAR), len)))
         } else {
             (String::from(line), None)
         };

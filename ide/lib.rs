@@ -45,6 +45,8 @@ pub mod rights;
 pub mod runner;
 
 // ---- wave 2 (a): the debugger view and the object catalogue (docs/IDE.md "Wave 2"); its modules here
+pub mod catalogue;
+pub mod debugger;
 
 // ---- wave 2 (b): the window "Skripte" and the trust bar (docs/IDE.md "Wave 2"); its modules here
 
@@ -139,6 +141,8 @@ pub trait Panel {
 fn standard_panels() -> Vec<Box<dyn Panel>> {
     let mut p: Vec<Box<dyn Panel>> = Vec::new();
     // ---- wave 2 (a): the debugger, the object catalogue
+    p.push(Box::new(debugger::Debugger::new()));
+    p.push(Box::new(catalogue::Catalogue::new()));
 
     // ---- wave 2 (b): the window "Skripte" with the trust bar
 

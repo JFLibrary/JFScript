@@ -71,5 +71,54 @@ Lässt sich nicht erlauben: {} ({})	Cannot be allowed: {} ({})
 Abgelehnt für {}: {}	Refused for {}: {}
 
 # ---- wave 2 (a): the debugger view and the object catalogue (debugger.rs, catalogue.rs)
+Debugger	Debugger
+Fortsetzen	Continue
+Anhalten	Pause
+Einzelschritt	Step into
+Prozedurschritt	Step over
+Ausführen bis Rücksprung	Step out
+Aufrufliste	Call stack
+Nur während ein Skript angehalten ist.	Only while a script is paused.
+Hauptprogramm	Main program
+Funktion ohne Namen	Function without a name
+Variablen	Variables
+Überwachen	Watch
+Haltepunkte	Breakpoints
+Lokal	Local
+Erfasst	Captured
+Global	Global
+… {} weitere	… {} more
+Dieser Aufruf hat keine Variablen.	This call has no variables.
+Die Variablen zeigt der Debugger, während ein Skript angehalten ist.	The debugger shows the variables while a script is paused.
+Haltepunkt	Breakpoint
+Schritt	Step
+{} hält in {}, Zeile {} ({})	{} is paused in {}, line {} ({})
+die Bedingung scheiterte: {}	the condition failed: {}
+Anhalten: das Skript hält bei seinem nächsten Schritt.	Pause: the script stops at its next step.
+Das Skript läuft: ein Haltepunkt oder Anhalten hält es an.	The script is running: a breakpoint or Pause stops it.
+Ein Klick links neben eine Zeilennummer oder F9 setzt einen Haltepunkt; Ausführen startet das Skript.	A click left of a line number or F9 sets a breakpoint; Run starts the script.
+Haltepunkt in Zeile {}: hält, wenn	Breakpoint on line {}: stops when
+Bedingung, z. B. n > 3	Condition, e.g. n > 3
+Ein Ausdruck in jfs; leer: ein Haltepunkt ohne Bedingung.	An expression in jfs; empty: a breakpoint without a condition.
+OK	OK
+Abbrechen	Cancel
+Bedingung: {}	Condition: {}
+Ausdruck, z. B. liste[0]	Expression, e.g. list[0]
+Ausdruck hinzufügen	Add expression
+Ausdruck entfernen	Remove expression
+Ausdrücke werden im gewählten Aufruf gelesen, ohne das Skript zu ändern.	Expressions are read in the chosen call, without changing the script.
+Noch kein Haltepunkt.	No breakpoint yet.
+wenn {}	when {}
+Bedingung …	Condition …
+Haltepunkt entfernen	Remove breakpoint
+Alle entfernen	Remove all
+Objektkatalog	Object catalogue
+Suchen	Search
+Globale Namen	Global names
+Typen	Types
+Die App beschreibt keine Objekte.	The app describes no objects.
+Nichts passt zur Suche.	Nothing matches the search.
+Umbenennen	Rename
+Neuer Name (an jeder Stelle im Skript)	New name (at every place in the script)
 
 # ---- wave 2 (b): the window "Skripte" and the trust bar (scripts.rs, trust.rs)

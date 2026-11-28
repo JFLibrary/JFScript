@@ -13,10 +13,14 @@
 //                                  breakpoints; its clicks land in breakpoint_clicks (lines from
 //                                  0) for the debugger to take, set_breakpoints / set_exec_line on
 //                                  doc show them
-//   editor.last                    what the last event did ("def 5:4", "format"), for tests
+//   editor.last                    what the last event did ("def 5:4", "format", "rename 3"), for
+//                                  tests
+//   editor.rename(at, to) -> Result   (wave 2 a) the name at `at` renamed to `to` at every place
+//                                  of the script (ls::rename), one undo step -> the places
 //
-// F2 (rename) needs a name from the user: the debugger's wave brings a small flyout for it (it
-// is in CodeEv; the editor ignores it until then).
+// F2 (CodeEv::Rename) opens a small flyout over the editor (ids id + 0x10 .. + 0x13, between the
+// code editor's and the console's): the name at the caret, "Umbenennen" (or Enter) renames it
+// everywhere in the script, a name that does not fit says why, Esc or "Abbrechen" closes it.
 
 use alloc::format;
 use alloc::string::String;
@@ -74,11 +78,108 @@ pub struct Editor {
     checked: Option<(u64, usize, &'static str)>,
     /// a run-time error shown until the next change: (line, col, msg)
     error: Option<(usize, usize, String)>,
+    /// (wave 2 a) the rename flyout: where, the new name, why it was refused; its passes
+    ren: Option<(TextPos, String, Option<String>)>,
+    ren_n: u32,
+    /// the new name's box selects the old name once it has the focus
+    ren_sel: bool,
 }
+
+/// the rename flyout's ids from the editor's id (between the code editor's and the console's)
+const REN: u32 = 0x10;
 
 impl Editor {
     pub fn new(name: &str, text: &str) -> Editor {
-        Editor { doc: CodeDoc::from_text(text), name: String::from(name), gutter: false, breakpoint_clicks: Vec::new(), last: String::from("-"), checked: None, error: None }
+        Editor { doc: CodeDoc::from_text(text), name: String::from(name), gutter: false, breakpoint_clicks: Vec::new(), last: String::from("-"), checked: None, error: None, ren: None, ren_n: 0, ren_sel: false }
+    }
+
+    /// the word at a place ("" when there is none)
+    fn name_at(&self, at: TextPos) -> String {
+        if at.line >= self.doc.line_count() {
+            return String::new();
+        }
+        let t = self.doc.line(at.line);
+        let word = |c: char| c.is_alphanumeric() || c == '_';
+        let b = at.byte.min(t.len());
+        let a = t[..b].char_indices().rev().take_while(|(_, c)| word(*c)).last().map_or(b, |(i, _)| i);
+        let e = t[b..].char_indices().find(|(_, c)| !word(*c)).map_or(t.len(), |(i, _)| b + i);
+        String::from(&t[a..e])
+    }
+
+    /// (wave 2 a) the name at `at` renamed to `to` everywhere in the script (one undo step) ->
+    /// the places changed; Err: why not (not a name, a keyword, a syntax error, nothing declared
+    /// there)
+    pub fn rename(&mut self, at: TextPos, to: &str) -> Result<usize, String> {
+        let edits = script::ls::rename(&self.doc.text(), self.doc.flat(at) as u32, to.trim())?;
+        let te: Vec<TextEdit> = edits.iter().map(|e| TextEdit::new(self.doc.unflat(e.start as usize), self.doc.unflat(e.end as usize), &e.text)).collect();
+        if !te.is_empty() {
+            self.doc.apply_edits(&te, t!("Umbenennen"));
+        }
+        self.last = format!("rename {}", te.len());
+        Ok(te.len())
+    }
+
+    // the rename flyout over the editor (see the module comment)
+    fn rename_flyout(&mut self, ui: &mut Ui, id: u32) {
+        let fid = id + REN;
+        if !ui.popup_is_open(fid) {
+            self.ren = None;
+            self.ren_n = 0;
+        }
+        let mut done = 0; // 1 Umbenennen, 2 Abbrechen
+        if ui.flyout_begin(fid, FL_OVER)
+            && let Some((_, text, refusal)) = self.ren.as_mut()
+        {
+            ui.box_begin(0, BOX_V | pad(8), 6);
+            ui.text(TS_BODY_STRONG, t!("Neuer Name (an jeder Stelle im Skript)"));
+            ui.next_size(240, 0);
+            let tev = ui.textbox(fid + 1, None, text, 64);
+            if self.ren_sel && ui.textbox_select(fid + 1, text, 0, text.len()) {
+                self.ren_sel = false;
+            }
+            self.ren_n += 1;
+            if tev & EV_COMMIT != 0 && ui.focused() == fid + 1 && self.ren_n > 1 {
+                done = 1;
+            }
+            if let Some(m) = refusal.as_ref() {
+                ui.next_size(240, 0);
+                ui.text(TS_CAPTION | TX_WRAP, m);
+            }
+            ui.box_begin(0, BOX_H | BOX_END, 8);
+            if ui.accent_button(fid + 2, t!("Umbenennen")) & EV_ACT != 0 {
+                done = 1;
+            }
+            if ui.button(fid + 3, t!("Abbrechen")) & EV_ACT != 0 {
+                done = 2;
+            }
+            ui.box_end();
+            ui.box_end();
+        }
+        ui.flyout_end();
+        match done {
+            1 => {
+                if let Some((at, to)) = self.ren.as_ref().map(|r| (r.0, r.1.clone())) {
+                    match self.rename(at, &to) {
+                        Ok(_) => {
+                            self.ren = None;
+                            ui.popup_close();
+                            ui.focus(id);
+                        }
+                        Err(m) => {
+                            if let Some(r) = self.ren.as_mut() {
+                                r.2 = Some(m);
+                            }
+                        }
+                    }
+                }
+                ui.repass();
+            }
+            2 => {
+                self.ren = None;
+                ui.popup_close();
+            }
+            _ => {}
+        }
     }
 
     pub fn text(&self) -> String {
@@ -155,10 +256,20 @@ impl Editor {
                     self.breakpoint_clicks.push(l);
                     self.last = format!("bp {}", l + 1);
                 }
+                CodeEv::Rename(p) => {
+                    let name = self.name_at(p);
+                    self.ren = Some((p, name, None));
+                    self.ren_n = 0;
+                    self.ren_sel = true;
+                    ui.popup_open(id + REN);
+                    ui.focus(id + REN + 1);
+                    self.last = String::from("rename open");
+                }
                 _ => {}
             }
             ui.repass();
         }
+        self.rename_flyout(ui, id);
         ev
     }
 }
