@@ -78,10 +78,12 @@ jobs:
       - name: The self-checks
         run: target/${{ matrix.target }}/debug/scripttest --check
       # (S4) jfscript-ide: idedemo's self-checks and window scripts, headless (each script's first
-      # line "#!args .." adds arguments, as cargo jflib test does)
+      # line "#!args .." adds arguments, and build/idedemo takes their screenshots, as cargo jflib
+      # test does)
       - name: The tools' checks and window scripts
         working-directory: idedemo
         run: |
+          mkdir -p build/idedemo
           for s in tests/*.uis; do
             args=$(head -n 1 "$s" | sed -n 's/^#!args//p')
             echo "== $s"
