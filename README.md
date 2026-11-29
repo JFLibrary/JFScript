@@ -8,7 +8,8 @@ heap of its own with a mark-and-sweep collector, hard limits for memory, depth a
 a debug interface and language services for editors. A program gives scripts objects of its own
 with properties, methods, operators and events, and describes them for the editor and an object
 catalogue ([docs/HOST.md](docs/HOST.md)). Everything is deterministic: no clock, no
-randomness and float arithmetic in software, so a script gives the same bits on every target.
+randomness, and float arithmetic gives the same bits on every target (on the processor's FPU with
+the NaN made one, checked bit for bit against an integer implementation: [docs/FLOAT.md](docs/FLOAT.md)).
 
 JFScript runs the `.jfs` scripts of [JFNetworker](https://github.com/JFLibrary/JFNetworker), where
 virtual hosts run services written in it. It came out of JFLib's repository.
@@ -29,8 +30,9 @@ for n in config.args { print(greet(n)) }
 | [`idedemo/`](idedemo/src/main.rs) | the app that shows it: a drawing board whose shapes scripts automate |
 | [`docs/LANGUAGE.md`](docs/LANGUAGE.md) | the language, its standard library, the host interface, modules, the debugger |
 | [`docs/HOST.md`](docs/HOST.md) | how an app gives scripts its objects: properties, methods, operators, events, the description for the editor and the object catalogue, and the language of the messages (German, English, Spanish, Italian or French) |
+| [`docs/FLOAT.md`](docs/FLOAT.md) | (S5) hardware float: the method, the guard against flush to zero, the proof on every target and its commands |
 | [`docs/RICHTUNG.md`](docs/RICHTUNG.md) | the direction (German): what JFScript is for and its stages |
-| [`tools/`](tools) | `linux_test.py` (the tests on Linux from Windows), `script_math_check.py` (the math against Python's decimal module, with `--java` against Java's StrictMath) |
+| [`tools/`](tools) | `linux_test.py` (the tests on Linux from Windows), `script_math_check.py` (the math against Python's decimal module, with `--java` against Java's StrictMath), `floatcorpus/` (the float corpus for Android and wasm32, docs/FLOAT.md) |
 
 ## Use it in a program
 
@@ -42,7 +44,7 @@ script = { package = "jfscript", git = "https://github.com/JFLibrary/JFScript" }
 ```
 
 `Cargo.lock` keeps the commit; `cargo update -p jfscript` takes a newer one. The crate is
-`no_std` and needs only `jflib-agent-core` from JFLib.
+`no_std` and needs only `jflib-agent-core` and `jflib-rt` from JFLib.
 
 ## Build and test
 

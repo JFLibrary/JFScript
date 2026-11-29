@@ -325,6 +325,24 @@ fn to_str(&self, vm: &Vm, obj: Object) -> Option<String> { .. vm.origin() .. }
 The checks are the group `scriptorigin` of `scripttest`
 ([`scriptorigint.rs`](../scripttest/src/scriptorigint.rs)).
 
+## Floating point on the host's threads (S5)
+
+(S5, G2 b of [RICHTUNG.md](RICHTUNG.md)) The VM computes `+ - * /`, the square root, the
+conversions and the math functions on the processor's floating-point unit, with exactly the bits
+of `script::num` ([FLOAT.md](FLOAT.md)). That holds while the thread runs in the default mode of
+IEEE 754: rounding to nearest, subnormals kept. **A host must not set flush to zero or
+denormals-are-zero (x86-64: MXCSR FTZ / DAZ; ARM64: FPCR.FZ) or another rounding mode on a
+thread that runs scripts** -- a GPU driver, an audio plugin or a library built with `-ffast-math`
+may do it behind the host's back. The VM checks: the first float operation of every `run` (and so
+of every `emit` and `wake`) probes the thread, and so does the first one after a native called back
+(`cx.call`) or after any call into the host (natives, properties, methods, operators, `listen`,
+`load`). A failed probe keeps the VM on `script::num` for the time being, so the results stay the
+same, only slower; the next probe that passes moves it back. `Host::to_str` and `Host::drop` must
+leave the modes as they found them (the VM does not probe after them).
+`vm.set_hardware_float(false)` keeps a VM on `num` for good; `vm.hardware_float()` tells the last
+probe's verdict. The host's own float work (outside the VM) is the host's business: `script::num`
+stays public for code that wants the same bits there.
+
 ## Descriptions
 
 A host describes its object model as data (`script::Api`, [`api.rs`](../script/api.rs)). The

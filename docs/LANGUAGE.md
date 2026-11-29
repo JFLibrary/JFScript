@@ -7,8 +7,10 @@ This page came from section 29 of JFLib's guide. The crate is `jfscript` in [`sc
 [`script/`](../script/lib.rs) runs JFNetworker's `.jfs` scripts: `compile` turns the
 source into bytecode, a `Vm` runs it with fuel (virtual CPU time), a heap of its own with a
 mark-and-sweep collector and hard limits. Everything is deterministic: no clock, no randomness,
-float arithmetic in software (`script::num`), so a script gives the same bits on every target,
-and a run split into slices of any size gives the same result as one uninterrupted run. The
+float arithmetic with the bits of `script::num` (integer routines; since S5 computed on the FPU
+with the NaN made one, wherever the thread's probe passes: [FLOAT.md](FLOAT.md)), so a script
+gives the same bits on every target, and a run split into slices of any size gives the same
+result as one uninterrupted run. The
 syntax and the editor helpers (`check`, `tokens`, `outline`) are in the crate comment.
 
 The messages are German, the language they were written in. (S3) A host may choose English
@@ -197,7 +199,7 @@ let t = json.encode({id: 7, tags: ["x"], load: 0.5}) // {"id":7,"tags":["x"],"lo
 let v = json.decode(t)
 print("{:>4}|{:.2}|{:#x}".format(v.id, v.load, 255)) //    7|0.50|0xff
 
-// math in software: the same bits on every machine
+// math with the same bits on every machine
 let backoff = math.min(30.0, 0.1 * math.pow(2, 5))   // 3.2
 let load = 100 + 50 * math.sin(2 * math.pi * 3 / 24) // a daily curve
 let shard = "user:42".hash() % 8                     // FNV-1a, stable everywhere
@@ -242,7 +244,8 @@ let shard = "user:42".hash() % 8                     // FNV-1a, stable everywher
   (`math.floor(7)` is `7`, `math.floor(2.5)` is `2.0`); `round` rounds halves away from zero;
   `min` / `max` take arguments or one list and answer `nan` when one is `nan`. The float
   functions ([`math.rs`](../script/math.rs)) are fdlibm in its FreeBSD / musl form on
-  `script::num`: errors below 1 ulp, exact where the result is (`math.log2(8)` is `3.0`,
+  `script::num` (S5: or on the FPU with the same bits, [FLOAT.md](FLOAT.md)): errors below 1
+  ulp, exact where the result is (`math.log2(8)` is `3.0`,
   `math.pow(2, 10)` is `1024.0`), `exp` and `pow` bit for bit like Java's `StrictMath`
   except that `pow` follows C99 where Java answers NaN (`pow(1, nan)`, `pow(-1, inf)` and
   `pow(1, inf)` are 1; `pow(x, 0)` is 1 even for `nan`); `sin` / `cos` / `tan` reduce their
