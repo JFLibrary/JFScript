@@ -624,6 +624,42 @@ fn drops(t: &mut T) {
     let again = vm.new_object("mesh", 77).unwrap();
     t.eq("a drop of an object made again is forgotten", vm.take_dropped().len(), 0);
     t.eq("the new object is the live one", vm.find_object("mesh", 77), Some(again));
+    // (S5) freed, made again, freed again before the host heard: one drop, in the place of the
+    // last one; others keep their order
+    let mut vm = vm_for("", Limits::default()).unwrap();
+    let mut h = TestHost::new();
+    let _ = finish(&mut vm, &mut h);
+    let _ = vm.new_object("mesh", 1).unwrap();
+    let _ = vm.new_object("mesh", 2).unwrap();
+    vm.collect();
+    let _ = vm.new_object("mesh", 1).unwrap();
+    let _ = vm.new_object("mesh", 3).unwrap();
+    vm.collect();
+    // (the first collection's drop first, then the second's in the collector's order)
+    let d: Vec<u64> = vm.take_dropped().iter().map(|o| o.id).collect();
+    let mut later = d.get(1..).unwrap_or(&[]).to_vec();
+    later.sort_unstable();
+    t.eq("freed twice: one drop, in the second collection", (d.first().copied(), later), (Some(2), vec![1, 3]));
+    t.eq("then nothing left", vm.take_dropped().len(), 0);
+    // (S5) many objects made in one native with collections between them: every one reported
+    // once, none that lives (the drops of the made-again ones are no longer removed one scan per
+    // new object; the time was quadratic)
+    let mut vm = vm_for("", Limits::default()).unwrap();
+    let mut h = TestHost::new();
+    let _ = finish(&mut vm, &mut h);
+    for round in 0..3u64 {
+        for id in 0..20_000u64 {
+            let _ = vm.new_object("mesh", id % 5000 + round * 100_000).unwrap();
+        }
+        vm.collect();
+    }
+    let d = vm.take_dropped();
+    let mut ids: Vec<u64> = d.iter().map(|o| o.id).collect();
+    ids.sort_unstable();
+    let n = ids.len();
+    ids.dedup();
+    t.eq("many: no drop twice", ids.len(), n);
+    t.check("many: no live object reported", d.iter().all(|o| vm.find_object(o.ty, o.id).is_none()));
     // value types are never reported
     let mut vm = vm_for("fn many() { for i in 0..5000 { let v = vec(i, 0, 0) + vec(1, 1, 1) } }\n", Limits::default()).unwrap();
     let mut h = TestHost::new();

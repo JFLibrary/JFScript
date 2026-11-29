@@ -11,8 +11,9 @@ a drawing board whose shapes scripts automate, as JFLib's `apps/editortest` show
 
 Wave 1 built the foundation (the runner, the rights, the console, the editor, the texts, the demo
 and the seams), wave 2 the tools on it as panels: (a) the debugger view and the object catalogue,
-(b) the window "Skripte" and the trust bar ([below](#panels-where-tools-plug-in)). JFDiagrammer
-takes the crate in S6.
+(b) the window "Skripte" and the trust bar ([below](#panels-where-tools-plug-in)). No app takes
+the crate yet: S6 (JFDiagrammer) was withdrawn on 2026-11-29, JFDiagrammer's decision F7 holds
+("later, not in phase 2").
 
 ## In an app
 
