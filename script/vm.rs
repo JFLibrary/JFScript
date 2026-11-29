@@ -1297,7 +1297,7 @@ impl Vm {
     /// the host objects the collector freed and Host::drop has not been told of yet, oldest
     /// first; they are not reported again (for a host that wants them now: after collect(), say)
     pub fn take_dropped(&mut self) -> Vec<Object> {
-        let d = core::mem::take(&mut self.dropped);
+        let d = self.pending_drops();
         d.into_iter().map(|h| Object { ty: self.types[h.ty as usize], id: h.id, value: Value::Nil }).collect()
     }
 
@@ -1447,11 +1447,11 @@ impl Vm {
         }
         let r = self.alloc(Obj::Host(HostObj { ty: t, id }))?;
         self.objects.insert((t, id), r);
-        // a drop of the earlier object of (ty, id) the host has not been told of: the object is
-        // back, so the host never hears of the gap
-        if !self.dropped.is_empty() {
-            self.dropped.retain(|h| (h.ty, h.id) != (t, id));
-        }
+        // (a drop of the earlier object of (ty, id) the host has not been told of stays in
+        // `dropped`: pending_drops leaves it out while the object is back, so the host never
+        // hears of the gap.  Removing it here cost a scan of `dropped` per new object, quadratic
+        // when a collection in the middle of a native that makes thousands of objects freed
+        // thousands: S5 measured 35 ms for an event handler reading 10 000 objects)
         Ok(Value::Host(r))
     }
 
@@ -1466,9 +1466,24 @@ impl Vm {
     #[inline(never)]
     #[cold]
     fn deliver(&mut self, host: &mut dyn Host) {
-        for h in core::mem::take(&mut self.dropped) {
+        for h in self.pending_drops() {
             host.drop(Object { ty: self.types[h.ty as usize], id: h.id, value: Value::Nil });
         }
+    }
+
+    /// the drops to tell the host, oldest first, `dropped` emptied: an object whose (ty, id) is
+    /// alive again is left out (the host never hears of the gap), and of an object freed, made
+    /// again and freed again only its last drop counts (as it did when a new object removed the
+    /// earlier drop at once)
+    fn pending_drops(&mut self) -> Vec<HostObj> {
+        let d = core::mem::take(&mut self.dropped);
+        if d.len() < 2 && d.iter().all(|h| !self.objects.contains_key(&(h.ty, h.id))) {
+            return d;
+        }
+        let mut seen = alloc::collections::BTreeSet::new();
+        let mut out: Vec<HostObj> = d.into_iter().rev().filter(|h| !self.objects.contains_key(&(h.ty, h.id)) && seen.insert((h.ty, h.id))).collect();
+        out.reverse();
+        out
     }
 
     /// a hook of the host (get, set, method, op, listen) like a native: what it allocates stays
