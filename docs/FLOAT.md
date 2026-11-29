@@ -143,10 +143,10 @@ Checksums: scale 0 (2 610 342 operations) **`d2f48452d08b8c1b`**, scale 1 (26 00
 | x86-64 Linux (WSL, Ubuntu 24.04) | the same | `scripttest` from `linux_test.py` (debug) | 0, 1, 4 | 0 | 3.7 s |
 | wasm32 in Node 22.17 | the same | `floatcorpus.wasm` + `run.mjs` | 0, 1, 4 | 0 | 11.5 s |
 | x86-64 Windows, with std | the same | `floatcorpus.exe` | 0 | 0 | 0.3 s (scale 0) |
-| ARM64 Linux (the VM in WSL) | -- | `scripttest`, cross-built (below) | to run | | |
-| ARM64 macOS (Mac mini M2) | -- | `scripttest` | to run | | |
-| Android x86-64 (the emulator) | -- | `floatcorpus` | to run | | |
-| Android ARM64 (Samsung A56) | -- | `floatcorpus` | to run | | |
+| ARM64 macOS 27.2 | Mac mini M2 | `scripttest --float-corpus` (release, built there), `--only scriptfloat` 19 of 19 | 0, 1 | 0 | 0.95 s |
+| Android ARM64 (arm64-v8a) | Samsung A56 (SM-A566B) | `floatcorpus` over `adb shell` | 0, 1 | 0 | 1.2 s |
+| Android x86-64 (the emulator, API 35) | the Ryzen | `floatcorpus` over `adb shell` | 0, 1 | 0 | 5.3 s |
+| ARM64 Linux (the VM in WSL) | -- | `scripttest`, cross-built (below) | not run: the VM booted into emergency mode without its original start script; ARM64 is covered by the two real ARM64 devices above, the VM would only test qemu's emulation | | |
 
 (Measured on 2026-11-29 while other sessions loaded the machine to about 80 %; the times vary
 by a factor of up to 1.5 between runs. On wasm32 the square root is `num::sqrt` itself, so its
