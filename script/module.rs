@@ -206,6 +206,8 @@ impl Vm {
         let src = host.load(&mut Cx { vm: self }, &path);
         self.in_native = was;
         self.nroots.truncate(mark);
+        // (S5) the host had control: the next float operation probes again
+        self.float_unknown();
         let src = match src {
             Ok(s) => s,
             Err(why) => return msg(tf!("Modul {}: {}", path, why)),

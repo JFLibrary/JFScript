@@ -5,14 +5,19 @@
 // interface and the test functions (scriptmodt.rs), (S2) the host interface's second version:
 // host objects, properties, operators, events, descriptions and the catalogue (scripthostt.rs),
 // (S3) await with promises of the host and waiting invocations (scriptawaitt.rs), the syntax pass
-// (scriptsynt.rs), (S4) the origin of a host's calls: whose script set (scriptorigint.rs), the
-// messages in the host's language: the table against the sources, English
-// (scriptmsgt.rs; last, it switches the language and back).
+// (scriptsynt.rs), (S4) the origin of a host's calls: whose script set (scriptorigint.rs), (S5)
+// hardware float and its guard (scriptfloatt.rs; it sets flush to zero on its thread for a
+// moment, the only unsafe code here), the messages in the host's language: the table against
+// the sources, English (scriptmsgt.rs; last, it switches the language and back).
 // They came from JFLib's coretest.  Console program; exit code 1 when a check fails.
 //
-//   cargo run -p scripttest -- [--only NAME]   a group alone: script, scriptvm, scriptlib, scriptls, scriptmod, scripthost, scriptawait, scriptsyn, scriptorigin, scriptmsg
+//   cargo run -p scripttest -- [--only NAME]   a group alone: script, scriptvm, scriptlib, scriptls, scriptmod, scripthost, scriptawait, scriptsyn, scriptorigin, scriptfloat, scriptmsg
 //   cargo run -p scripttest -- --bench vm      the VM's benchmark (scriptmodt.rs), what host objects cost (scripthostt.rs)
 //   cargo run -p scripttest -- --math FILE     answers for tools/script_math_check.py
+//   cargo run -p scripttest -- --float-corpus [SCALE]   (S5) the proof of hardware float:
+//                                              num against fpu over the corpus (script::fpu::
+//                                              corpus, docs/FLOAT.md); exit code 1 when a bit
+//                                              differs
 //   (cargo jflib test -p scripttest runs it through tests/all.uis; --script is ignored)
 #![no_std]
 #![no_main]
@@ -24,6 +29,7 @@ use alloc::format;
 use alloc::string::String;
 
 mod scriptawaitt;
+mod scriptfloatt;
 mod scripthostt;
 mod scriptlibt;
 mod scriptlst;
@@ -65,12 +71,21 @@ fn run() -> i32 {
     if let Some(f) = plat::arg_value("--math") {
         return scriptlibt::math_file(&f);
     }
+    if plat::args().iter().any(|a| a == "--float-corpus") {
+        // the number after the flag, if any (1 by default)
+        let scale = plat::arg_value("--float-corpus").and_then(|s| s.parse::<u32>().ok()).unwrap_or(1);
+        let t0 = plat::time_us();
+        let r = script::fpu::corpus(scale);
+        let ms = plat::time_us().saturating_sub(t0) / 1000;
+        plat::write_stdout(format!("{}  ({} ms)\n", r.text(), ms).as_bytes());
+        return if r.mismatches == 0 && r.probe { 0 } else { 1 };
+    }
     if plat::arg_value("--bench").as_deref() == Some("vm") || plat::args().iter().any(|a| a == "--bench") {
         scriptmodt::bench();
         scripthostt::bench();
         return 0;
     }
-    let groups: [(&'static str, fn(&mut T)); 10] = [
+    let groups: [(&'static str, fn(&mut T)); 11] = [
         ("script", scriptt::run),
         ("scriptvm", scriptvmt::run),
         ("scriptlib", scriptlibt::run),
@@ -80,6 +95,7 @@ fn run() -> i32 {
         ("scriptawait", scriptawaitt::run),
         ("scriptsyn", scriptsynt::run),
         ("scriptorigin", scriptorigint::run),
+        ("scriptfloat", scriptfloatt::run),
         ("scriptmsg", scriptmsgt::run),
     ];
     let mut failed = 0;

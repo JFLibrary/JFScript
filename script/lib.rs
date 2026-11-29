@@ -23,13 +23,15 @@
 //   Vm::new(&program, limits)    a VM (vm.rs): run(host, fuel) -> Done | Yielded | Error,
 //                                call(name, args), call_value, global / set_global, pin,
 //                                output; Value (16 bytes, heap.rs), Host and Cx for native
-//                                functions; num: float arithmetic in software;
+//                                functions; num: float arithmetic in integers (the reference;
+//                                S5: fpu.rs gives its bits on the FPU);
 //                                cx.position() and cx.warn(text) (the script's call that
 //                                reached a native, a warning there), vm.take_warnings()
 //   library()                    the standard library every host gets (stdlib.rs: str, list,
 //                                map, bytes, math, json, int / float.parse, list.range /
 //                                linspace; math.rs: exp, log, pow, sin, cos, tan, asin, atan2,
-//                                sin_deg .. in software), found by name before the host
+//                                sin_deg .. with num's or fpu's bits), found by name before the
+//                                host
 //   ls::index(src) / definition / references / rename / complete / hover / signature /
 //   folding / symbols            language services for editors (ls.rs: symbols with their
 //                                positions and scopes, also on code that does not parse)
@@ -109,6 +111,12 @@
 //                                gets from that VM (natives, properties, methods, operators,
 //                                listen, load, listeners, woken invocations), Vm::origin() in
 //                                Host::to_str (docs/HOST.md "Whose call")
+//   (S5) hardware float          + - * /, sqrt, the conversions and the math functions on the
+//                                FPU with num's bits (fpu.rs, math::hard), NaN the one NaN;
+//                                the first float operation of a run (and after the host had
+//                                control) probes the thread's FPU (flush to zero, rounding),
+//                                num when it fails; Vm::set_hardware_float(false)
+//                                keeps a VM on num; fpu::corpus is the proof (docs/FLOAT.md)
 //
 // Files: Diagnostic::file, Error::file and TraceLine::file name the file of a position (the
 // name given to parse / compile_named / compile_with, or a module's path).
@@ -163,6 +171,10 @@ mod code;
 mod compile;
 mod heap;
 pub mod num;
+// (S5, G2 b) the same arithmetic on the FPU with the probe that guards it (fpu.rs), the proof
+// (fpucorpus.rs), docs/FLOAT.md
+pub mod fpu;
+mod fpucorpus;
 pub mod math;
 pub mod vm;
 mod stdlib;

@@ -24,6 +24,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::cmp::Ordering;
 
+use crate::fpu::Arith;
 use crate::heap::{self, Obj, Value};
 use crate::num;
 use crate::stdlib::{arg, bad, call, err, heap_full, is_nan, keep, list_fuel, new_list, num_cmp, span, spend, want_fn, want_int, want_list};
@@ -335,9 +336,9 @@ fn finite(vm: &Vm, f: &str, a: &[Value], i: usize, p: &str) -> Result<Value, Exc
     }
 }
 
-fn float_of(v: Value) -> f64 {
+fn float_of(f: Arith, v: Value) -> f64 {
     match v {
-        Value::Int(i) => num::from_i64(i),
+        Value::Int(i) => f.from_i64(i),
         Value::Float(x) => x,
         _ => num::NAN,
     }
@@ -374,12 +375,14 @@ pub(crate) fn range(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value,
         let items: Vec<Value> = (0..n).map(|i| Value::Int((s + i * d) as i64)).collect();
         return vm.alloc(Obj::List(items)).map(Value::List);
     }
-    let (s, e, d) = (float_of(start), float_of(end), float_of(step));
+    // (S5) on the FPU or with num, as the VM's arithmetic is now: the same bits
+    let f = vm.float_arith();
+    let (s, e, d) = (float_of(f, start), float_of(f, end), float_of(f, step));
     if d.to_bits() << 1 == 0 {
         return err(tf!("{}: step darf nicht 0 sein", F));
     }
     let up = d.to_bits() >> 63 == 0;
-    let at = |i: u64| if i == 0 { s } else { num::add(s, num::mul(num::from_i64(i as i64), d)) };
+    let at = |i: u64| if i == 0 { s } else { f.add(s, f.mul(f.from_i64(i as i64), d)) };
     let before = |v: f64| if up { num::lt(v, e) } else { num::lt(e, v) };
     // the values grow (or shrink) with i: the count is the first i whose value is not before end
     if before(at(max)) {
@@ -404,8 +407,9 @@ pub(crate) fn range(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value,
 /// 7) exactly 60, 120 ..
 pub(crate) fn linspace(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
     const F: &str = "list.linspace";
-    let s = float_of(finite(vm, F, a, 0, "start")?);
-    let e = float_of(finite(vm, F, a, 1, "end")?);
+    let f = vm.float_arith();
+    let s = float_of(f, finite(vm, F, a, 0, "start")?);
+    let e = float_of(f, finite(vm, F, a, 1, "end")?);
     let n = want_int(vm, F, a, 2, "n")?;
     if n < 0 {
         return err(tf!("{}: n darf nicht negativ sein, nicht {}", F, n));
@@ -419,18 +423,18 @@ pub(crate) fn linspace(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Val
         items.push(Value::Float(s));
     }
     if n >= 2 {
-        let k = num::from_i64(n - 1);
-        let d = num::sub(e, s);
-        if is_finite(num::mul(k, d)) {
+        let k = f.from_i64(n - 1);
+        let d = f.sub(e, s);
+        if is_finite(f.mul(k, d)) {
             for i in 1..n - 1 {
-                items.push(Value::Float(num::add(s, num::div(num::mul(num::from_i64(i), d), k))));
+                items.push(Value::Float(f.add(s, f.div(f.mul(f.from_i64(i), d), k))));
             }
         } else {
             // end - start (or a multiple of it) overflows: in halves, with the fraction i / (n - 1)
-            let (hs, hd) = (num::mul(s, 0.5), num::sub(num::mul(e, 0.5), num::mul(s, 0.5)));
+            let (hs, hd) = (f.mul(s, 0.5), f.sub(f.mul(e, 0.5), f.mul(s, 0.5)));
             for i in 1..n - 1 {
-                let t = num::div(num::from_i64(i), k);
-                items.push(Value::Float(num::mul(num::add(hs, num::mul(t, hd)), 2.0)));
+                let t = f.div(f.from_i64(i), k);
+                items.push(Value::Float(f.mul(f.add(hs, f.mul(t, hd)), 2.0)));
             }
         }
         items.push(Value::Float(e));

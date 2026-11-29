@@ -437,8 +437,16 @@ pub fn cmp_int(i: i64, x: f64) -> Option<Ordering> {
 pub fn fmt(x: f64, out: &mut String) {
     if is_nan(x) {
         out.push_str("nan");
+        return;
+    }
+    // core's shortest round-trip digits come from the bits with integer arithmetic.  The notation
+    // is {:?}'s (exponential below 1e-4 and from 1e16, else decimal with at least one digit after
+    // the point), but chosen here from the bits: {:?} decides with float comparisons, which a
+    // thread with denormals-are-zero answers wrongly for subnormals (S5, docs/FLOAT.md)
+    let a = x.to_bits() & !SIGN;
+    if (a != 0 && a < 1e-4f64.to_bits()) || a >= 1e16f64.to_bits() {
+        out.push_str(&format!("{:e}", x));
     } else {
-        // core's shortest round-trip formatting works on the bits with integer arithmetic
         out.push_str(&format!("{:?}", x));
     }
 }

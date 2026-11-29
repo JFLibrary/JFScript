@@ -1,0 +1,48 @@
+# floatcorpus -- (S5) the float corpus of script::fpu (docs/FLOAT.md) as a small program with std,
+# for the targets where JFLib's runtime starts no console program: Android (a plain executable
+# for `adb shell`) and wasm32 (a module that tools/floatcorpus/run.mjs runs in Node).  Elsewhere
+# `scripttest --float-corpus` prints the same report.  A workspace of its own: rt's feature std,
+# which a program with std needs, must not reach the programs of JFScript's workspace.
+[package]
+name = "floatcorpus"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT OR Apache-2.0"
+publish = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+
+[workspace]
+
+# wasm32: cargo rustc --lib --crate-type cdylib (docs/FLOAT.md)
+[lib]
+name = "floatcorpus"
+path = "lib.rs"
+test = false
+doctest = false
+
+[[bin]]
+name = "floatcorpus"
+path = "main.rs"
+test = false
+bench = false
+
+[dependencies]
+script = { package = "jfscript", path = "../../script" }
+# with std: std brings the allocator and the panic handler
+rt = { package = "jflib-rt", version = ">=0.1.0, <0.3", features = ["std"] }
+
+[profile.dev]
+panic = "abort"
+opt-level = 2
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+codegen-units = 1
+lto = "fat"
+debug = 0
+strip = "symbols"

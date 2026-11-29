@@ -20,3 +20,5 @@ workspace = true
 
 [dependencies]
 agent_core.workspace = true
+# (S5) rt::fx::sqrtd: the square root instruction (fpu.rs; this crate allows no unsafe code)
+rt.workspace = true

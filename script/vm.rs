@@ -61,6 +61,9 @@
 //                                                          VM runs for (one VM per set): every
 //                                                          call the host gets from the VM reads
 //                                                          it; the VM never looks at it
+//   (S5) hardware float (fpu.rs, docs/FLOAT.md):
+//   vm.set_hardware_float(false) / vm.hardware_float()     keep the VM on num / the verdict of
+//                                                          the last probe of the FPU
 //
 // Fuel is virtual CPU time: one unit per instruction, more for instructions that copy (string
 // and list concatenation, literals, iterating a map), plus what natives charge.  run(host,
@@ -71,7 +74,11 @@
 //
 // Values: nil and false are falsy, everything else is truthy.  int is i64 with wrapping +, -,
 // * and unary minus; / and % truncate (like C, Go, Rust), x / 0 and x % 0 throw.  An int
-// meeting a float becomes a float; float arithmetic is num.rs (bit-identical everywhere).  ==
+// meeting a float becomes a float; float arithmetic gives num.rs's bits (bit-identical
+// everywhere): (S5) on the FPU while the thread's probe passes (fpu.rs; the first float
+// operation of a run probes, and the first after a native called back with Cx::call or after a
+// call into the host: natives, properties, methods, operators, events, Host::load), else num's
+// integer routines.  ==
 // compares numbers exactly across int and float, str and bytes by content, lists, maps and
 // functions by identity.  + also joins str, bytes and lists.  Map keys are str, int or bool;
 // a missing key or field reads as nil; lists throw on an index outside 0..len.  for over a map
@@ -158,6 +165,7 @@ use crate::code::{CallKind, Code, Const, NamedCall, Op, Program, Up};
 use crate::debug::{Dbg, Pause};
 use crate::heap::{self, Closure, Heap, HostObj, HostVal, Key, Map, Obj, Ref, StrObj, Value};
 use crate::module::{Unit, UnitState};
+use crate::fpu::Arith;
 use crate::task::Tasks;
 use crate::{jsonlib, num, stdlib};
 
@@ -673,6 +681,13 @@ pub struct Vm {
     pub(crate) tasks: Tasks,
     /// (S4) the host's tag of whose scripts the VM runs (set_origin, Cx::origin); 0 until set
     origin: u64,
+    /// (S5) the arithmetic of floats: Some after a probe of this thread's FPU, None when a run
+    /// starts and after the host had control (the next float operation probes: float_arith())
+    arith: Option<Arith>,
+    /// (S5) set_hardware_float: false keeps the VM on num
+    hw_allowed: bool,
+    /// (S5) the verdict of the last probe (hardware_float)
+    hw_last: bool,
 }
 
 const WRITE_CAP: usize = 4 << 20; // bytes of one value text (shared nodes print once per use)
@@ -744,7 +759,62 @@ impl Vm {
             listeners: Vec::new(),
             tasks: Tasks::default(),
             origin: 0,
+            arith: None,
+            hw_allowed: true,
+            hw_last: false,
         }
+    }
+
+    // ---- (S5) hardware float
+
+    /// (S5, G2 b of docs/RICHTUNG.md) allow (the default) or forbid float arithmetic on the FPU.
+    /// The results are the same either way, bit for bit (docs/FLOAT.md): this is no second
+    /// semantics, only the way back to num's integer routines for a host that wants them (a
+    /// check, a platform that misbehaves).  Allowed, every run still probes the thread's FPU and
+    /// takes num when the probe fails
+    pub fn set_hardware_float(&mut self, allowed: bool) {
+        self.hw_allowed = allowed;
+        self.arith = None;
+        self.hw_last = false;
+    }
+
+    /// (S5) whether the last probe let the VM compute on the FPU (false before the first float
+    /// operation, and always after set_hardware_float(false))
+    pub fn hardware_float(&self) -> bool {
+        self.hw_last
+    }
+
+    /// (S5) forget the probe's verdict: when a run starts, when a native calls back into the
+    /// script and after the host had control, because only code on this thread can change its
+    /// FPU's modes; the next float operation probes again (a run without float work never does)
+    #[inline]
+    pub(crate) fn float_unknown(&mut self) {
+        self.arith = None;
+    }
+
+    /// (S5) the arithmetic of the next float operation: the verdict of the probe since the host
+    /// last had control, or a probe now
+    #[inline]
+    pub(crate) fn float_arith(&mut self) -> Arith {
+        match self.arith {
+            Some(a) => a,
+            None => self.probe_float(),
+        }
+    }
+
+    /// (S5) for code with &Vm: the probe's verdict if there is one, else num (the same bits)
+    #[inline]
+    pub(crate) fn arith_known(&self) -> Arith {
+        self.arith.unwrap_or(Arith::Soft)
+    }
+
+    /// fpu::probe on this thread (a few nanoseconds)
+    #[inline(never)]
+    fn probe_float(&mut self) -> Arith {
+        let a = if self.hw_allowed { Arith::now() } else { Arith::Soft };
+        self.arith = Some(a);
+        self.hw_last = a == Arith::Hard;
+        a
     }
 
     // ---- (S4) whose scripts: the origin
@@ -816,6 +886,9 @@ impl Vm {
         }
         self.used = 0;
         self.running = true;
+        // (S5) the FPU's modes on this thread are not known yet (the host may run the VM on any
+        // thread): the first float operation probes
+        self.float_unknown();
         // (what the host made for this run is on the stack now, or the host pinned it)
         self.nroots.clear();
         if let Some(d) = self.dbg.as_deref_mut() {
@@ -1483,6 +1556,8 @@ impl Vm {
         let r = f(host, &mut Cx { vm: self });
         self.in_native = was;
         self.nroots.truncate(mark);
+        // (S5) the host had control: the next float operation probes again
+        self.float_unknown();
         if !matches!(r, Err(Fail::Throw(_) | Fail::Fatal(_))) {
             self.escaped = None;
         }
@@ -1900,6 +1975,8 @@ impl Vm {
         self.floor = entry;
         self.in_native = false;
         self.nest += 1;
+        // (S5) the native may have changed the FPU's modes before it called back: probe again
+        self.float_unknown();
         let r = self.nested_run(host, f, fpos, args.len());
         self.nest -= 1;
         (self.floor, self.in_native) = saved;
@@ -2055,6 +2132,8 @@ impl Vm {
         let r = host.call(&mut Cx { vm: self }, name, args);
         self.in_native = was;
         self.nroots.truncate(mark);
+        // (S5) the host had control: the next float operation probes again
+        self.float_unknown();
         if !matches!(r, Err(Fail::Throw(_) | Fail::Fatal(_))) {
             self.escaped = None;
         }
@@ -2197,7 +2276,7 @@ impl Vm {
             Builtin::Int => match a {
                 Value::Int(_) => Ok(a),
                 Value::Bool(b) => Ok(Value::Int(b as i64)),
-                Value::Float(f) => match num::to_i64(f) {
+                Value::Float(f) => match self.float_arith().to_i64(f) {
                     Some(i) => Ok(Value::Int(i)),
                     None => msg(tf!("int(…): {} passt nicht in int", self.display(a))),
                 },
@@ -2212,7 +2291,7 @@ impl Vm {
             },
             Builtin::Float => match a {
                 Value::Float(_) => Ok(a),
-                Value::Int(i) => Ok(Value::Float(num::from_i64(i))),
+                Value::Int(i) => Ok(Value::Float(self.float_arith().from_i64(i))),
                 Value::Str(r) => {
                     let s = heap::text(&self.heap, r);
                     match s.trim().parse::<f64>() {
@@ -2676,16 +2755,7 @@ impl Vm {
                 Op::Div => x.wrapping_div(y),
                 _ => x.wrapping_rem(y),
             }),
-            (Value::Int(_) | Value::Float(_), Value::Int(_) | Value::Float(_)) => {
-                let (x, y) = (to_float(a), to_float(b));
-                Value::Float(match op {
-                    Op::Add => num::add(x, y),
-                    Op::Sub => num::sub(x, y),
-                    Op::Mul => num::mul(x, y),
-                    Op::Div => num::div(x, y),
-                    _ => num::rem(x, y),
-                })
-            }
+            (Value::Int(_) | Value::Float(_), Value::Int(_) | Value::Float(_)) => Value::Float(float_op(self.float_arith(), op, a, b)),
             (Value::Str(x), Value::Str(y)) if op == Op::Add => {
                 let (p, q) = (heap::text(&self.heap, x), heap::text(&self.heap, y));
                 let mut s = String::with_capacity(p.len() + q.len());
@@ -3697,9 +3767,25 @@ fn key_error<T>(ty: &str) -> Result<T, Exc> {
     msg(tf!("Ein Map-Schlüssel muss str, int oder bool sein, nicht {}", ty))
 }
 
-fn to_float(v: Value) -> f64 {
+/// (S5) a b of + - * / % with a float among them, on the FPU or with num (the same bits; % is
+/// num's fmod either way).  Out of line: exec inlines arith, and its speed for the other
+/// instructions depends on what LLVM inlines there (see builtin); out of line it stays as before
+/// S5, and a float operation pays only the call
+#[inline(never)]
+fn float_op(f: Arith, op: Op, a: Value, b: Value) -> f64 {
+    let (x, y) = (to_float(f, a), to_float(f, b));
+    match op {
+        Op::Add => f.add(x, y),
+        Op::Sub => f.sub(x, y),
+        Op::Mul => f.mul(x, y),
+        Op::Div => f.div(x, y),
+        _ => num::rem(x, y),
+    }
+}
+
+fn to_float(f: Arith, v: Value) -> f64 {
     match v {
-        Value::Int(i) => num::from_i64(i),
+        Value::Int(i) => f.from_i64(i),
         Value::Float(f) => f,
         _ => num::NAN,
     }

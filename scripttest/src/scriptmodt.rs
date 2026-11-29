@@ -13,7 +13,8 @@
 //             that goes on after them, fuel per script)
 //   bench()   `scripttest --bench vm`: ns per unit of fuel of a few programs without a debugger
 //             (calls, loops, strings, maps), the best of five runs each; then all of them once
-//             with a breakpoint that never stops (the debugger checks every instruction)
+//             with a breakpoint that never stops (the debugger checks every instruction); (S5)
+//             the cost of one probe of the FPU
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -78,6 +79,15 @@ pub fn bench() {
     }
     let ns = dbg.1 as f64 * 1000.0 / dbg.0.max(1) as f64;
     plat::write_stdout(format!("vm {:<10} {:>10} fuel {:>8} us {:>7.2} ns/op\n", "debugger", dbg.0, dbg.1, ns).as_bytes());
+    // (S5) what the probe of the FPU costs (each run and each call into the host makes one)
+    let n = 1_000_000u32;
+    let t0 = plat::time_us();
+    let mut passed = 0u32;
+    for _ in 0..n {
+        passed += script::fpu::probe() as u32;
+    }
+    let us = plat::time_us().saturating_sub(t0);
+    plat::write_stdout(format!("fpu probe  {:>8.2} ns per probe ({} of {} passed)\n", us as f64 * 1000.0 / n as f64, passed, n).as_bytes());
 }
 
 // ---------------------------------------------------------------- a host with files

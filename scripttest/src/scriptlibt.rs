@@ -490,34 +490,41 @@ fn next(seed: &mut u64) -> u64 {
 }
 
 fn apply(f: &str, x: f64, y: f64) -> f64 {
+    apply_with(false, f, x, y)
+}
+
+/// (S5) f over num (math::soft, the reference) or over the FPU (math::hard, fpu::sqrt)
+pub fn apply_with(hard: bool, f: &str, x: f64, y: f64) -> f64 {
+    macro_rules! m {
+        ($f:ident ( $($a:expr),* )) => {
+            if hard { math::hard::$f($($a),*) } else { math::soft::$f($($a),*) }
+        };
+    }
     match f {
-        "exp" => math::exp(x),
-        "log" => math::log(x),
-        "log2" => math::log2(x),
-        "log10" => math::log10(x),
-        "sin" => math::sin(x),
-        "cos" => math::cos(x),
-        "pow" => math::pow(x, y),
-        "round" => math::round(x),
-        "tan" => math::tan(x),
-        "asin" => math::asin(x),
-        "acos" => math::acos(x),
-        "atan" => math::atan(x),
-        "atan2" => math::atan2(x, y),
+        "exp" => m!(exp(x)),
+        "log" => m!(log(x)),
+        "log2" => m!(log2(x)),
+        "log10" => m!(log10(x)),
+        "sin" => m!(sin(x)),
+        "cos" => m!(cos(x)),
+        "pow" => m!(pow(x, y)),
+        "round" => m!(round(x)),
+        "tan" => m!(tan(x)),
+        "asin" => m!(asin(x)),
+        "acos" => m!(acos(x)),
+        "atan" => m!(atan(x)),
+        "atan2" => m!(atan2(x, y)),
         "hypot" => num::hypot(&[x, y]),
-        "sin_deg" => math::sin_deg(x),
-        "cos_deg" => math::cos_deg(x),
-        "tan_deg" => math::tan_deg(x),
+        "sin_deg" => m!(sin_deg(x)),
+        "cos_deg" => m!(cos_deg(x)),
+        "tan_deg" => m!(tan_deg(x)),
+        _ if hard => script::fpu::sqrt(x),
         _ => num::sqrt(x),
     }
 }
 
-fn math_bits(t: &mut T) {
-    for (f, x, y, want) in MATH_BITS {
-        let got = apply(f, f64::from_bits(x), f64::from_bits(y)).to_bits();
-        t.eq(&format!("{}({:016x}, {:016x})", f, x, y), got, want);
-    }
-    // a sweep over random bits and the ranges that matter: the hash is the same on every target
+/// the hashes of the two math sweeps (the functions before S1, those of S1) over num or the FPU
+pub fn math_sweeps(hard: bool) -> (String, String) {
     let mut seed = 0x9E37_79B9_7F4A_7C15u64;
     let mut hash = 0xCBF2_9CE4_8422_2325u64;
     for f in ["exp", "log", "log2", "log10", "sin", "cos", "pow", "round", "sqrt"] {
@@ -530,15 +537,10 @@ fn math_bits(t: &mut T) {
                 _ => f64::from_bits((r & 0x000F_FFFF_FFFF_FFFF) | ((1023 + (r >> 52) % 9) << 52)),
             };
             let y = num::div(num::from_i64((next(&mut seed) % 20_000) as i64 - 10_000), 100.0);
-            hash = (hash ^ apply(f, x, y).to_bits()).wrapping_mul(0x0000_0100_0000_01B3);
+            hash = (hash ^ apply_with(hard, f, x, y).to_bits()).wrapping_mul(0x0000_0100_0000_01B3);
         }
     }
-    t.eq("math sweep hash", format!("{:016x}", hash), String::from("f881eabf6fcbbf80"));
-    // (S1) the new functions: known bits, then a sweep of their own
-    for (f, x, y, want) in MATH_BITS_S1 {
-        let got = apply(f, f64::from_bits(x), f64::from_bits(y)).to_bits();
-        t.eq(&format!("{}({:016x}, {:016x})", f, x, y), got, want);
-    }
+    let first = format!("{:016x}", hash);
     let mut seed = 0x2545_F491_4F6C_DD1Du64;
     let mut hash = 0xCBF2_9CE4_8422_2325u64;
     for f in ["tan", "asin", "acos", "atan", "atan2", "hypot", "sin_deg", "cos_deg", "tan_deg"] {
@@ -554,10 +556,30 @@ fn math_bits(t: &mut T) {
                 0 => f64::from_bits(next(&mut seed)),
                 _ => num::div(num::from_i64((next(&mut seed) % 20_000) as i64 - 10_000), 100.0),
             };
-            hash = (hash ^ apply(f, x, y).to_bits()).wrapping_mul(0x0000_0100_0000_01B3);
+            hash = (hash ^ apply_with(hard, f, x, y).to_bits()).wrapping_mul(0x0000_0100_0000_01B3);
         }
     }
-    t.eq("math sweep hash of S1", format!("{:016x}", hash), String::from("4995191ecdba3050"));
+    (first, format!("{:016x}", hash))
+}
+
+/// the hashes math_sweeps must give on every target, with num and with the FPU
+pub const SWEEP_HASHES: (&str, &str) = ("f881eabf6fcbbf80", "4995191ecdba3050");
+
+fn math_bits(t: &mut T) {
+    for (f, x, y, want) in MATH_BITS {
+        let got = apply(f, f64::from_bits(x), f64::from_bits(y)).to_bits();
+        t.eq(&format!("{}({:016x}, {:016x})", f, x, y), got, want);
+    }
+    // a sweep over random bits and the ranges that matter: the hash is the same on every target
+    // (and, S5, with the FPU: scriptfloatt.rs)
+    let (first, second) = math_sweeps(false);
+    t.eq("math sweep hash", first, String::from(SWEEP_HASHES.0));
+    // (S1) the new functions: known bits, then a sweep of their own
+    for (f, x, y, want) in MATH_BITS_S1 {
+        let got = apply(f, f64::from_bits(x), f64::from_bits(y)).to_bits();
+        t.eq(&format!("{}({:016x}, {:016x})", f, x, y), got, want);
+    }
+    t.eq("math sweep hash of S1", second, String::from(SWEEP_HASHES.1));
 }
 
 fn parsing(t: &mut T) {

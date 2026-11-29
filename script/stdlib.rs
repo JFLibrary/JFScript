@@ -29,7 +29,7 @@ use core::cmp::Ordering;
 
 use crate::heap::{self, Map, Obj, Ref, Value};
 use crate::vm::{ErrorKind, Exc, Fail, Host, Vm};
-use crate::{jsonlib, listlib, math, num, strlib};
+use crate::{fpu, jsonlib, listlib, math, num, strlib};
 
 /// a library function: the VM, the host (for callbacks), the arguments (the object first)
 pub(crate) type LibFn = fn(&mut Vm, &mut dyn Host, &[Value]) -> Result<Value, Exc>;
@@ -199,7 +199,7 @@ pub(crate) fn want_fn(vm: &Vm, f: &str, a: &[Value], i: usize, p: &str) -> Resul
 /// a number as a float
 pub(crate) fn want_num(vm: &Vm, f: &str, a: &[Value], i: usize, p: &str) -> Result<f64, Exc> {
     match arg(a, i) {
-        Value::Int(n) => Ok(num::from_i64(n)),
+        Value::Int(n) => Ok(vm.arith_known().from_i64(n)),
         Value::Float(x) => Ok(x),
         v => bad(vm, f, p, t!("eine Zahl"), v),
     }
@@ -680,69 +680,71 @@ fn math_ceil(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
 }
 
 fn math_round(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    integral(vm, a, "math.round", math::round)
+    let round = vm.float_arith().pick::<fn(f64) -> f64>(math::soft::round, math::hard::round);
+    integral(vm, a, "math.round", round)
 }
 
 fn math_trunc(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
     integral(vm, a, "math.trunc", num::trunc)
 }
 
-/// a float function of one argument with a fixed cost
-fn unary(vm: &mut Vm, a: &[Value], f: &str, fuel: u64, op: fn(f64) -> f64) -> Result<Value, Exc> {
+/// a float function of one argument with a fixed cost; (S5) soft and hard: the function over
+/// num and over the FPU (math::soft, math::hard), the VM's arithmetic picks (the same bits)
+fn unary(vm: &mut Vm, a: &[Value], f: &str, fuel: u64, soft: fn(f64) -> f64, hard: fn(f64) -> f64) -> Result<Value, Exc> {
     let x = want_num(vm, f, a, 0, "x")?;
     spend(vm, fuel)?;
-    Ok(Value::Float(op(x)))
+    Ok(Value::Float(vm.float_arith().pick(soft, hard)(x)))
 }
 
 fn math_sqrt(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.sqrt", 2, num::sqrt)
+    unary(vm, a, "math.sqrt", 2, num::sqrt, fpu::sqrt)
 }
 
 fn math_exp(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.exp", 4, math::exp)
+    unary(vm, a, "math.exp", 4, math::soft::exp, math::hard::exp)
 }
 
 fn math_log(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.log", 4, math::log)
+    unary(vm, a, "math.log", 4, math::soft::log, math::hard::log)
 }
 
 fn math_log2(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.log2", 4, math::log2)
+    unary(vm, a, "math.log2", 4, math::soft::log2, math::hard::log2)
 }
 
 fn math_log10(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.log10", 4, math::log10)
+    unary(vm, a, "math.log10", 4, math::soft::log10, math::hard::log10)
 }
 
 fn math_sin(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.sin", 4, math::sin)
+    unary(vm, a, "math.sin", 4, math::soft::sin, math::hard::sin)
 }
 
 fn math_cos(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.cos", 4, math::cos)
+    unary(vm, a, "math.cos", 4, math::soft::cos, math::hard::cos)
 }
 
 fn math_pow(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
     let x = want_num(vm, "math.pow", a, 0, "x")?;
     let y = want_num(vm, "math.pow", a, 1, "y")?;
     spend(vm, 8)?;
-    Ok(Value::Float(math::pow(x, y)))
+    Ok(Value::Float(vm.float_arith().pick::<fn(f64, f64) -> f64>(math::soft::pow, math::hard::pow)(x, y)))
 }
 
 fn math_tan(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.tan", 4, math::tan)
+    unary(vm, a, "math.tan", 4, math::soft::tan, math::hard::tan)
 }
 
 fn math_asin(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.asin", 4, math::asin)
+    unary(vm, a, "math.asin", 4, math::soft::asin, math::hard::asin)
 }
 
 fn math_acos(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.acos", 4, math::acos)
+    unary(vm, a, "math.acos", 4, math::soft::acos, math::hard::acos)
 }
 
 fn math_atan(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.atan", 4, math::atan)
+    unary(vm, a, "math.atan", 4, math::soft::atan, math::hard::atan)
 }
 
 /// atan2(y, x): the angle of the point (x, y)
@@ -750,7 +752,7 @@ fn math_atan2(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> 
     let y = want_num(vm, "math.atan2", a, 0, "y")?;
     let x = want_num(vm, "math.atan2", a, 1, "x")?;
     spend(vm, 4)?;
-    Ok(Value::Float(math::atan2(y, x)))
+    Ok(Value::Float(vm.float_arith().pick::<fn(f64, f64) -> f64>(math::soft::atan2, math::hard::atan2)(y, x)))
 }
 
 /// hypot(x, y, ..) or hypot(list): the length of the vector, correctly rounded
@@ -773,15 +775,15 @@ fn math_hypot(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> 
 }
 
 fn math_sin_deg(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.sin_deg", 4, math::sin_deg)
+    unary(vm, a, "math.sin_deg", 4, math::soft::sin_deg, math::hard::sin_deg)
 }
 
 fn math_cos_deg(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.cos_deg", 4, math::cos_deg)
+    unary(vm, a, "math.cos_deg", 4, math::soft::cos_deg, math::hard::cos_deg)
 }
 
 fn math_tan_deg(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {
-    unary(vm, a, "math.tan_deg", 4, math::tan_deg)
+    unary(vm, a, "math.tan_deg", 4, math::soft::tan_deg, math::hard::tan_deg)
 }
 
 fn math_is_nan(vm: &mut Vm, _: &mut dyn Host, a: &[Value]) -> Result<Value, Exc> {

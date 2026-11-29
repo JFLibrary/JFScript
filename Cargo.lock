@@ -540,6 +540,7 @@ name = "jfscript"
 version = "0.1.0"
 dependencies = [
  "jflib-agent-core",
+ "jflib-rt",
 ]
 
 [[package]]
