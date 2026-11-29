@@ -33,6 +33,8 @@ eine einzelne App es in ihre Richtung ausbaut. Bis alle Grundfragen entschieden 
 
 | S6 | Wie S6 in JFDiagrammer kommt | S6 kommt vor S5 (der Nutzer). **Parallel zu den Wellen von JFDiagrammer** auf eigenem Zweig ab `origin/main`, der vor dem Ende den neuesten Stand selbst einmischt; nach `origin/main` nach Zustimmung, der Zweig von JFDiagrammer nimmt es beim nächsten Abgleich. **Die Skripte eines Dokuments als eigener Teil im `.vsdx`-Paket** (wie das VBA-Projekt in `.vsdm`); JFDiagrammer behält ihn beim Speichern, ob Visio ihn behält, prüft `visio_check`. **Zuerst der Kern des Objektmodells:** Dokument, Seiten, Shapes mit ihren ShapeSheet-Zellen (Formel und Wert), Auswahl, Verbinden und Kleben, Shapes aus Schablonen ablegen, die Ereignisse aus RX-10 (Auswahl, Zelle geändert, Shape neu und gelöscht, Seite, Dokument gespeichert), dazu die Messung gegen das Ziel aus G6 (10 000 Shapes mit einer Eigenschaft unter 0,5 s). **Spanisch, Italienisch und Französisch** kommen zu den Meldungen von JFScript und den Texten von `jfscript-ide` dazu, wie die fünf Sprachen von JFDiagrammer. | 2026-11-28 |
 
+| S5 | Umfang und Messung von S5 | **Die Formel-Engine von JFDiagrammer gehört dazu** (der Text verfehlt das Ziel aus G6, die erste Bearbeitung einer großen Zeichnung dauert Sekunden): auf eigenem Zweig parallel zu den Wellen von JFDiagrammer, wie in S6. **Gemessen wird auch auf dem ThinkPad des Nutzers** (Iris Xe, die Zielklasse von G6), ohne Fenster. **Gleitkomma in Hardware (G2 b) wird auf allen Zielen geprüft**: x86-64 unter Windows und Linux, ARM64 auf dem Mac mini und in der ARM64-VM, wasm32 in Node, der Android-Emulator und das Samsung A56 des Nutzers. | 2026-11-29 |
+
 Alle Grundfragen sind entschieden.
 
 ## Warum jetzt
