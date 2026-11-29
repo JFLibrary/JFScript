@@ -37,6 +37,8 @@ def main():
         sys.exit(r.returncode)
     failed = total = 0
     for pkg in ["jfs", "scripttest", "idedemo"]:
+        # the scripts' screenshots go to build/PKG (cargo jflib test makes it; a fresh checkout has none)
+        (ROOT / pkg / "build" / pkg).mkdir(parents=True, exist_ok=True)
         exe = wsl_path(ROOT / "target" / TRIPLE / "debug" / pkg)
         for s in sorted((ROOT / pkg / "tests").glob("*.uis")):
             total += 1
