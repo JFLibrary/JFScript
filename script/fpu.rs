@@ -33,9 +33,13 @@ use crate::num;
 pub use crate::fpucorpus::{corpus, Report};
 pub use crate::num::{abs, ceil, cmp, cmp_int, eq, floor, is_nan, le, lt, neg, rem, trunc, NAN};
 
-/// num's one NaN for any NaN
+/// num's one NaN for any NaN.  x passes black_box first: LLVM may take an operation that gives a
+/// NaN to give any NaN, so it may fold `isnan(op) ? NAN : op` to `op` and keep the hardware's NaN
+/// (Rust 1.98's LLVM did so for the square root, `_mm_sqrt_pd`: CI saw 0xFFF8.. instead of num's
+/// 0x7FF8..); what black_box returns is no operation, the test and the NaN stay
 #[inline(always)]
 fn canon(x: f64) -> f64 {
+    let x = black_box(x);
     if x.is_nan() { NAN } else { x }
 }
 

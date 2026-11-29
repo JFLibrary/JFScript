@@ -31,7 +31,13 @@ payload (`num::NAN`, what `num` always returned): a NaN operand (any sign, any p
 signalling), `inf − inf`, `0 × inf`, `0 / 0`, `inf / inf`, `sqrt` of a negative number or of
 `-inf`. x86-64 makes `0xFFF8..` (negative), ARM64 and wasm keep a payload or not as they like, and
 LLVM may change NaN bits; `fpu.rs` replaces any NaN result (`x != x`) with the one NaN after
-**every** operation, including each step inside the math functions. Zeros keep IEEE's signs with
+**every** operation, including each step inside the math functions. The result passes
+`core::hint::black_box` before the test: LLVM takes an operation that gives a NaN to give any NaN,
+so it may fold `isnan(op) ? NAN : op` to `op` and keep the hardware's NaN. Rust 1.98's LLVM did so
+for the square root (CI on 2026-11-29: `0xFFF8..` instead of `0x7FF8..` in the corpus' sqrt of
+negative numbers; Rust 1.100 did not). The barrier costs about 3 % on three float operations, 14 %
+on `math.sin` and a third on `pow` with `exp` (each step of fdlibm passes it); the numbers under
+[Speed](#speed) are from before it. Zeros keep IEEE's signs with
 rounding to nearest, as `num` does: `x + (−x) = +0`, `−0 + −0 = −0`, `−0 × 5 = −0`,
 `sqrt(−0) = −0`. Unary minus and `math.abs` of a NaN give the one NaN as before.
 
