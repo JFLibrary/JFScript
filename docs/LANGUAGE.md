@@ -549,7 +549,7 @@ let found: str | nil = nil
 
 ```text
 let PATTERN [: TYPE] [= e]          fn [name](PARAM, ..) [: TYPE] { .. }
-PARAM = PATTERN [: TYPE] [= e]  |  name? [: TYPE]
+PARAM = PATTERN [: TYPE] [= e]  |  name? [: TYPE] [= e]
 TYPE  = ALT { | ALT }               ALT = word  |  list<TYPE>  |  promise<TYPE>
 ```
 
@@ -564,9 +564,9 @@ TYPE  = ALT { | ALT }               ALT = word  |  list<TYPE>  |  promise<TYPE>
   variables have none (the list gives a loop variable its type), and in a call `name:` is a named
   argument.
 * `name?` marks a parameter that a call may leave out; in the function it is `T | nil`. `name?`
-  alone works too. Decisions, as in TypeScript: `?` together with a default is an error (the
-  default says it already), so is `?` after a pattern (a pattern of `nil` throws; it takes a
-  default) and in `let` (`let x: int | nil`).
+  alone works too, and so does `name?: T = v` (as in a host's description; the default alone says
+  as much, and in the function it is a `T`). `?` after a pattern is an error (a pattern of `nil`
+  throws; it takes a default), and so is `?` in `let` (`let x: int | nil`).
 * The `:` and the `|` may start a line (no statement begins with them); the type may stand on the
   next line when that is indented more than the statement. `list<list<int>>` and `let x:
   list<int>= []` work: the lexer has no `>>`, and the parser takes `>=` after a type as `>` and `=`.
@@ -602,8 +602,9 @@ TYPE  = ALT { | ALT }               ALT = word  |  list<TYPE>  |  promise<TYPE>
 
 * **Certain** means: where a type is not known, nothing is said. Known are literals, operators,
   declared names and results, names whose every assignment in the file has one type, and what the
-  host's description tells. Types fit as in `api::fits` (an int fits `float` and `number`, a `list`
-  every `list<T>`), with these decisions on the side of silence:
+  host's description tells. Types fit as in `api::fits`: an int fits `float` and `number`, a `list`
+  every `list<T>`; a `float` does not fit an `int`, also where the variable may hold an int at run
+  time, because the declaration counts (`int(x)` says it). Decisions on the side of silence:
   * a value whose type is a union is warned about only when none of its types fits, so
     `let s: shape = doc.find("a")` (`shape | nil`) is fine; there is no narrowing (`if s != nil`)
     that would make the other reading useful. `number` counts as `int | float`.

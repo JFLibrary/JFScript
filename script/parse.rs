@@ -24,7 +24,7 @@
 //   argument; positional arguments come first.  {a, b} in a map literal is {a: a, b: b}.
 //   (S7) Type annotations:
 //     let PATTERN [: TYPE] [= e]       fn [name](PARAM, ..) [: TYPE] { .. }
-//     PARAM = PATTERN [: TYPE] [= e]  |  name? [: TYPE]
+//     PARAM = PATTERN [: TYPE] [= e]  |  name? [: TYPE] [= e]
 //     TYPE  = ALT { | ALT }            ALT = word  |  list<TYPE>  |  promise<TYPE>
 //   A word is a name, nil or fn.  The : and the | may start a line; a type may follow on the next
 //   line when that is indented more than the statement.  Inside a map pattern the : renames, a
@@ -519,9 +519,6 @@ impl<'a> Parser<'a> {
         if self.at(TokKind::Colon) {
             self.mark(MarkKind::Colon);
             p.ty = self.type_expr(false)?;
-        }
-        if p.optional && self.at(TokKind::Assign) {
-            self.error_here(t!("? und ein Vorgabewert zusammen gibt es nicht – mit dem Vorgabewert darf der Parameter schon fehlen"));
         }
         Ok(())
     }

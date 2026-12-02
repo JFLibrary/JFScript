@@ -164,6 +164,7 @@ fn parsing(t: &mut T) {
         ("let x: int", "(let (: x int))"),
         ("let x: int\nx = 1", "(let (: x int))\n(= x 1)"),
         ("fn f(a?, b?: int) {}", "(fn f (a? (: b? int)) (block))"),
+        ("fn f(a? = 1, b?: int = 2) {}", "(fn f ((= a? 1) (= (: b? int) 2)) (block))"),
         ("fn f(a?\n) {}", "(fn f (a?) (block))"),
         ("fn f([a, b]: list<int> = [1, 2], {w}: map = {}) {}", "(fn f ((= (: [a b] list<int>) (list 1 2)) (= (: {w} map) (map))) (block))"),
         ("fn f(cb: fn, x: nil): fn { return cb }", "(fn f ((: cb fn) (: x nil)) (: fn) (block (return cb)))"),
@@ -180,6 +181,11 @@ fn parsing(t: &mut T) {
         ("let x: int\n  | nil = 5", "(let (: x int | nil) 5)"),
         ("fn f(\n  a: int,\n  b: str\n)\n: int\n{\n  return a\n}", "(fn f ((: a int) (: b str)) (: int) (block (return a)))"),
         ("let x: int /* c */ = 5 // d", "(let (: x int) 5)"),
+        // the next line is a statement of its own
+        ("let x: int\n[1, 2].map(f)", "(let (: x int))\n(method (list 1 2) map f)"),
+        ("let f: fn\n(g)(1)", "(let (: f fn))\n(call g 1)"),
+        ("let x: int; let y: str = \"\"", "(let (: x int))\n(let (: y str) \"\")"),
+        ("fn f() { let x: int }", "(fn f () (block (let (: x int))))"),
         // a conditional with a fn literal; the : of the conditional is not the result's
         ("x = c ? fn(a): int { return 1 } : b", "(= x (? c (fn (a) (: int) (block (return 1))) b))"),
         ("x = c ? fn(a) { return 1 } : b", "(= x (? c (fn (a) (block (return 1))) b))"),
@@ -226,8 +232,6 @@ fn errors(t: &mut T) {
         ("let x: if = 1", &["1:8: Fehler: Hier fehlt ein Typ, z. B. int, str oder list<int>"]),
         ("fn f(a: ) {}", &["1:9: Fehler: Hier fehlt ein Typ, z. B. int, str oder list<int>"]),
         ("fn f(a): { return 1 }", &["1:10: Fehler: Hier fehlt ein Typ, z. B. int, str oder list<int>"]),
-        ("fn f(a?: int = 1) {}", &["1:14: Fehler: ? und ein Vorgabewert zusammen gibt es nicht – mit dem Vorgabewert darf der Parameter schon fehlen"]),
-        ("fn f(a? = 1) {}", &["1:9: Fehler: ? und ein Vorgabewert zusammen gibt es nicht – mit dem Vorgabewert darf der Parameter schon fehlen"]),
         ("fn f([a]?: list) {}", &["1:9: Fehler: ? gibt es nur nach einem Namen – ein Muster bekommt einen Vorgabewert: {x, y} = …"]),
         ("fn f(a: int {\n  return a\n}", &["1:13: Fehler: Hier fehlt eine schließende Klammer )"]),
         ("let [a: int, b] = l", &["1:7: Fehler: In einem Muster gibt es keine Typen – der Typ steht nach dem ganzen Muster: let [a, b]: list<int> = …"]),
@@ -322,6 +326,7 @@ fn identity(t: &mut T) {
     let cases: &[&str] = &[
         "let x: int = 5\nprint(x / 2)",
         "let x: str = 5\nprint(x + 1)",
+        "fn f(a?: int = 2, b? = 3): int { return a * b }\nprint(f(), f(4), f(nil, 5), f(b: 1))",
         "fn area(r: float, h?: float, scale: float = 1): float { return r * (h ?? r) * scale }\nprint(area(2), area(2, 3), area(1, scale: 4), area(h: 2, r: 3))",
         "let f = fn(a: int): str { return str(a) }\nprint(f(1), f(nil))",
         "fn norm({x, y}: vec): float { return math.hypot(x, y) }\nprint(norm({x: 3, y: 4}))\nnorm(5)",
@@ -530,6 +535,7 @@ fn quiet(t: &mut T) {
         "let x: int | nil\nx = nil",
         // a union or number that may fit
         "fn f(a?: int, n: number) { let i: int = a\n  let j: int = n }",
+        "fn f(a?: int = 1) { let i: int = a }\nf()\nf(nil)",
         "let l: list<int | nil> = [1, nil]\nlet k: list<int> = l",
         // a type name nobody described may be anything
         "let x: mesh = 5\nlet y: str = x\nfn f(p: mesh): wert { return 5 }\nf(1)\nf()\nlet z: unknown = nil",
@@ -718,6 +724,8 @@ fn completion(t: &mut T) {
     // named arguments with their types
     let src = "fn area(r: float, h?: float) {}\narea(1, ";
     let it = ls::complete(src, src.len() as u32, plain).items;
+    let src = "fn f(h?: float = 1) { return h }\nf(";
+    t.eq("a default and ?", ls::signature(src, src.len() as u32, plain).map(|s| s.label), Some(String::from("f(h?: float = 1)")));
     t.eq("a parameter to name", it.first().map(|i| (i.label.clone(), i.detail.clone())), Some((String::from("h:"), String::from("h?: float"))));
 }
 
@@ -805,6 +813,7 @@ fn formatter(t: &mut T) {
         ("let x :int", "let x: int"),
         ("let [a,b]:list<int>=p", "let [a, b]: list<int> = p"),
         ("fn f( a:int , b ? :str,c:int=1 ) :float{return a}", "fn f(a: int, b?: str, c: int = 1): float {\n  return a\n}"),
+        ("fn f(a?:int=1,b?=2,c = d?1:2){}", "fn f(a?: int = 1, b? = 2, c = d ? 1 : 2) {}"),
         ("fn f({x,y}:vec , q?):list<A|B>|nil{}", "fn f({x, y}: vec, q?): list<A | B> | nil {}"),
         ("let f=fn(a:fn,b:nil):fn{return a}", "let f = fn(a: fn, b: nil): fn {\n  return a\n}"),
         ("x=c?fn(a:int):int{return c?a:1}:b", "x = c ? fn(a: int): int {\n  return c ? a : 1\n} : b"),
@@ -835,7 +844,6 @@ fn languages(t: &mut T) {
         "let x: int str = 1",
         "let x?: int = 1",
         "fn f([a]?: list) {}",
-        "fn f(a? = 1) {}",
         "let x: {a: int} = {}",
         "let x: = 5",
         "let x: int || str = 1",
@@ -869,11 +877,11 @@ fn languages(t: &mut T) {
         seen.push(v);
     }
     let pick = |l: usize, i: usize| seen[l].get(i).cloned().unwrap_or_default();
-    t.eq("en value", pick(1, 17), String::from("x must be int, not str"));
-    t.eq("es argument", pick(2, 18), String::from("f: a debe ser int, no str"));
-    t.eq("it result", pick(3, 20), String::from("f dovrebbe restituire int, non str"));
-    t.eq("fr no return", pick(4, 21), String::from("f devrait renvoyer int, mais n'a aucun return avec une valeur"));
-    t.eq("en unknown type", pick(1, 22), String::from("Unknown type mehs – did you mean mesh?"));
+    t.eq("en value", pick(1, 16), String::from("x must be int, not str"));
+    t.eq("es argument", pick(2, 17), String::from("f: a debe ser int, no str"));
+    t.eq("it result", pick(3, 19), String::from("f dovrebbe restituire int, non str"));
+    t.eq("fr no return", pick(4, 20), String::from("f devrait renvoyer int, mais n'a aucun return avec une valeur"));
+    t.eq("en unknown type", pick(1, 21), String::from("Unknown type mehs – did you mean mesh?"));
     script::set_language("en");
     t.eq("en hover", ls::hover("let x: int = 1", 8, &CompleteCx::default()).map(|h| h.text()), Some(String::from("int\nType")));
     script::set_language("");

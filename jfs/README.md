@@ -195,8 +195,8 @@ per run, privacy, errors in modules, cycles, compile errors), `--test` (`unittes
 passing and failing tests, timers, no tests), `--debug` (`debug.test`: breakpoints in the
 script and in a module, the calls, locals, expressions, the step commands, quit, an error) and
 await (`await.test`: `timer.sleep`, callbacks and timers while code waits, errors after a wait
-and in a callback of `list.map`, `--check`, a test that waits, `next` across an await) and type annotations (`types.test`: the run
-ignores them, `--check` warns).
+and in a callback of `list.map`, `--check`, a test that waits, `next` across an await) and type
+annotations (`types.test`: the run ignores them, `--check` warns).
 
 ## Files
 

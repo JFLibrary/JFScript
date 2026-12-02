@@ -32,7 +32,7 @@
 // none of its forms (a host function's are errors: check.rs).
 //
 // (S7) Type annotations: an annotated name has its declared type, whatever is assigned to it
-// (`name?: T` is T | nil, `any` is not known), the names of an annotated pattern the types it
+// (`name?: T` is T | nil, with a default T, `any` is not known), the names of an annotated pattern the types it
 // tells; a call of a fn of the script that nothing assigns to has the type after its ), in a chain
 // too.  Only in a script with annotations (Program::types) are also known: the results of len,
 // int, float, str, type and bytes, `a ?? b` of a T | nil and a T, and a fn's name as a fn; so a
@@ -148,12 +148,12 @@ impl Types<'_> {
         let written: BTreeSet<usize> = self.idx.uses.iter().filter(|u| u.write).filter_map(|u| u.sym).collect();
         let mut pats: Vec<(&Pattern, String)> = Vec::new();
         let mut fns: Vec<(u32, &FnDef)> = Vec::new();
-        /// the annotated parameters (a left-out one of `name?: T` is nil)
+        /// the annotated parameters (a left-out one of `name?: T` is nil, with a default it is that)
         fn params<'p>(f: &'p FnDef, pats: &mut Vec<(&'p Pattern, String)>) {
             for p in &f.params {
                 if let Some(t) = p.declared() {
                     let ty = known_type(&t.text);
-                    let nil = p.inner().optional && !ty.is_empty() && !api::alternatives(ty).contains(&"nil");
+                    let nil = p.inner().optional && p.default().is_none() && !ty.is_empty() && !api::alternatives(ty).contains(&"nil");
                     pats.push((p.inner(), if nil { format!("{} | nil", ty) } else { String::from(ty) }));
                 }
             }
