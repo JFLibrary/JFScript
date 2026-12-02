@@ -6,6 +6,8 @@
 //                                             Error token plus a diagnostic
 //   significant(&toks, src)                   the tokens the parser reads: no Space, Newline,
 //                                             Comment; Tok::nl marks a line break before one
+//   (S7) A single | is a token (Pipe: the types of a union, let x: int | nil); elsewhere the
+//   parser reports it as an unexpected character, and tokens() calls it Error.
 //   Strings stay on one line.  "a${x}b" is StrHead `"a${`, the tokens of x, StrTail `}b"`;
 //   between two interpolations StrMid `}..${`.  Braces inside ${..} nest, so do strings.
 //   int_value / float_value / str_value decode literal tokens; TokKind::class() groups the
@@ -15,6 +17,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use crate::ast::{mark_at, TypeMark};
 use crate::Diagnostic;
 
 /// the kind of a token; the keywords are Let .. Await, the other names are the punctuation
@@ -48,7 +51,9 @@ pub enum TokKind {
     AndAnd,         // &&
     OrOr,           // ||
     Coalesce,       // ??
-    Question,       // (S3) ? of the conditional c ? a : b
+    Question,       // (S3) ? of the conditional c ? a : b, (S7) of an optional parameter name?
+    Pipe,           // (S7) | between the types of a union: int | nil
+    Type,           // (S7) a word of a type annotation: int, list, mesh, nil (tokens() only)
 }
 
 /// what a token is for syntax highlighting
@@ -58,6 +63,8 @@ pub enum TokClass {
     /// true, false, nil
     Constant,
     Number, Str, Ident, Op, Punct, Error,
+    /// (S7) a word of a type annotation
+    Type,
 }
 
 const KEYWORDS: [(&str, TokKind); 17] = [
@@ -77,6 +84,7 @@ impl TokKind {
             Comment => TokClass::Comment,
             Error => TokClass::Error,
             Ident => TokClass::Ident,
+            Type => TokClass::Type,
             Int | Float => TokClass::Number,
             Str | StrHead | StrMid | StrTail => TokClass::Str,
             True | False | Nil => TokClass::Constant,
@@ -105,6 +113,76 @@ pub struct Tok {
     pub line: u32,
     pub col: u32,
     pub nl: bool,
+}
+
+/// (S7) a token >= whose > closes a type (let x: list<int>= []) in two: > and =
+pub(crate) fn split_ge(toks: &mut Vec<Tok>, types: &[TypeMark]) {
+    if types.is_empty() {
+        return;
+    }
+    let mut out = Vec::with_capacity(toks.len() + 8);
+    for &t in toks.iter() {
+        if t.kind == TokKind::Ge && mark_at(types, t.start).is_some() {
+            out.push(Tok { kind: TokKind::Gt, end: t.start + 1, ..t });
+            out.push(Tok { kind: TokKind::Assign, start: t.start + 1, col: t.col + 1, nl: false, ..t });
+        } else {
+            out.push(t);
+        }
+    }
+    *toks = out;
+}
+
+/// (S7) whether the script may have a type annotation: a `:` or `?` after the name or pattern of
+/// a let, inside the parentheses of a fn or after them.  A look at the tokens, for tokens(): it
+/// parses only then, so a script without types costs what it did
+pub(crate) fn may_have_types(toks: &[Tok]) -> bool {
+    // the open brackets: the parentheses of a fn, the pattern of a let, others
+    #[derive(Clone, Copy, PartialEq)]
+    enum B {
+        Params,
+        Let,
+        Other,
+    }
+    // what stands before a token: a let, its name or pattern or a fn's ), a fn (and its name)
+    #[derive(Clone, Copy, PartialEq)]
+    enum At {
+        Let,
+        End,
+        Fn,
+        Other,
+    }
+    let mut open: Vec<B> = Vec::new();
+    let mut at = At::Other;
+    for t in toks {
+        at = match t.kind {
+            TokKind::Space | TokKind::Newline | TokKind::Comment => continue,
+            TokKind::Let => At::Let,
+            TokKind::Fn => At::Fn,
+            TokKind::Ident if at == At::Let => At::End,
+            TokKind::Ident if at == At::Fn => At::Fn,
+            TokKind::LParen | TokKind::LBracket | TokKind::LBrace | TokKind::StrHead => {
+                open.push(match (t.kind, at) {
+                    (TokKind::LParen, At::Fn) => B::Params,
+                    (TokKind::LBracket | TokKind::LBrace, At::Let) => B::Let,
+                    _ => B::Other,
+                });
+                At::Other
+            }
+            TokKind::RParen | TokKind::RBracket | TokKind::RBrace | TokKind::StrTail => match open.pop() {
+                Some(B::Params | B::Let) => At::End,
+                _ => At::Other,
+            },
+            TokKind::Colon | TokKind::Question if at == At::End || open.last() == Some(&B::Params) => return true,
+            _ => At::Other,
+        };
+    }
+    false
+}
+
+/// (S7) the error for a | that stands in no type annotation (the parser knows where they are)
+pub(crate) fn pipe_error(t: &Tok) -> Diagnostic {
+    let msg = tf!("Unerwartetes Zeichen {} (für „oder“ schreibe ||)", "|");
+    Diagnostic { line: t.line, col: t.col, end_col: t.col + 1, error: true, msg, file: String::new() }
 }
 
 struct Lexer<'a> {
@@ -317,6 +395,7 @@ impl Lexer<'_> {
                 '<' => Lt,
                 '>' => Gt,
                 '?' => Question,
+                '|' => Pipe,
                 _ => Error,
             };
             (k, 1)
@@ -342,7 +421,6 @@ impl Lexer<'_> {
                 };
                 let msg = match ch {
                     '&' => tf!("Unerwartetes Zeichen {} (für „und“ schreibe &&)", shown),
-                    '|' => tf!("Unerwartetes Zeichen {} (für „oder“ schreibe ||)", shown),
                     '\'' => tf!("Unerwartetes Zeichen {} (Zeichenketten stehen in doppelten Anführungszeichen \"…\")", shown),
                     '$' => tf!("Unerwartetes Zeichen {} (${{…}} gibt es nur in Zeichenketten)", shown),
                     _ => tf!("Unerwartetes Zeichen {}", shown),

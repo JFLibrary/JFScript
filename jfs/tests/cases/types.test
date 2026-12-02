@@ -1,0 +1,42 @@
+# (S7) type annotations: the run ignores them, errors keep their place
+args: {dir}/types.jfs
+exit: 1
+--- stdout
+4 6 40 5.0
+ANNA! Ben - 6
+drei str 3.0
+--- stderr
+{dir}/types.jfs:4:40: Fehler: int hat keine Methode upper
+    let shout = fn(s: str): str { return s.upper() + "!" }
+                                           ^
+  in shout (4:40)
+  im Hauptprogramm (19:7)
+===
+# --check warns where a value does not fit its type; warnings alone: exit code 0
+args: --check {dir}/types.jfs
+--- stdout
+{dir}/types.jfs:17:18: Warnung: count muss int sein, nicht str
+{dir}/types.jfs:19:13: Warnung: shout: s muss str sein, nicht int
+===
+# a call that leaves out what the function needs, a result and an argument that do not fit
+args: --check -
+--- stdin
+fn f(a: int, b?: str): str { return a }
+f()
+f(1, 2)
+--- stdout
+<stdin>:1:37: Warnung: f soll str zurückgeben, nicht int
+<stdin>:2:1: Warnung: f: der Parameter a fehlt
+<stdin>:3:6: Warnung: f: b muss str sein, nicht int
+===
+# the syntax of a type is an error, its name is not (the runner has no description)
+args: -e "let x: int[] = []"
+exit: 1
+--- stderr
+-e:1:8: Fehler: int[] gibt es nicht – schreibe list<int>
+    let x: int[] = []
+           ^^^
+===
+args: -e "let x: gibtsnicht = 5; print(x)"
+--- stdout
+5

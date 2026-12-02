@@ -19,7 +19,8 @@
 // rest; patterns, defaults (`b = 2`), named arguments and comprehensions are laid out like
 // the expressions they look like.  Inside expressions the line breaks of the source stay
 // (they are where the author broke a long list or chain); a line that starts with ? or : is
-// one more level in, as a continued statement.
+// one more level in, as a continued statement.  (S7) Type annotations as TypeScript's formatters
+// write them: `name: T`, `name?: T`, `): T {`, `list<T>`, `A | B`.
 // Comments stay where they are: a comment after code on its line one blank after it, a
 // comment on its own line at the level of the code around it, /* */ over several lines as
 // written; blank lines stay, at most one in a row (none at the start of a block or the file,
@@ -51,8 +52,9 @@ enum Open {
     Interp,
 }
 
-/// the places the tree tells: statement starts, block braces
+/// the places the tree tells: statement starts, block braces, (S7) the tokens of types
 struct Marks {
+    types: Vec<TypeMark>,
     stmts: Vec<u32>,
     /// (the `{`, the `}`) of every block, by the `{`
     blocks: Vec<(u32, u32)>,
@@ -68,6 +70,9 @@ impl Marks {
     }
     fn close(&self, at: u32) -> bool {
         self.closes.binary_search(&at).is_ok()
+    }
+    fn ty(&self, at: u32) -> Option<MarkKind> {
+        mark_at(&self.types, at)
     }
     /// the `{` of the block whose `}` is at `at`
     fn open_of(&self, at: u32) -> Option<u32> {
@@ -166,13 +171,14 @@ impl Out<'_> {
 /// see the module comment
 pub fn format_with(src: &str, unit: &str) -> Result<String, Vec<Diagnostic>> {
     let prog = crate::parse("", src)?;
-    let mut m = Marks { stmts: Vec::new(), blocks: Vec::new(), closes: Vec::new() };
+    let mut m = Marks { types: prog.types.clone(), stmts: Vec::new(), blocks: Vec::new(), closes: Vec::new() };
     mark(&prog.body, &mut m);
     m.stmts.sort_unstable();
     m.stmts.dedup();
     m.blocks.sort_unstable();
     m.closes.sort_unstable();
-    let (toks, _) = lex::lex(src);
+    let (mut toks, _) = lex::lex(src);
+    lex::split_ge(&mut toks, &m.types);
     let mut o = Out { src, unit, s: String::with_capacity(src.len() + src.len() / 8), bol: true, level: 0 };
     let mut stack: Vec<(Open, usize)> = Vec::new();
     // (S3) the ? of conditionals not yet met by their : at each bracket level (the top first):
@@ -218,9 +224,11 @@ pub fn format_with(src: &str, unit: &str) -> Result<String, Vec<Diagnostic>> {
         }
         let k = t.kind;
         let is_stmt = m.stmt(t.start);
-        let cond_colon = k == TokKind::Colon && conds.last().is_some_and(|c| *c > 0);
+        // (S7) the : and ? of an annotation are no conditional's
+        let of_type = m.ty(t.start);
+        let cond_colon = k == TokKind::Colon && of_type.is_none() && conds.last().is_some_and(|c| *c > 0);
         match k {
-            TokKind::Question => {
+            TokKind::Question if of_type.is_none() => {
                 if let Some(c) = conds.last_mut() {
                     *c += 1;
                 }
@@ -340,6 +348,10 @@ fn space(p: &Tok, t: &Tok, m: &Marks, p_unary: bool, interp: bool, empty: bool) 
         return false;
     }
     if matches!(tk, Comma | RParen | RBracket | Dot | Colon | DotDot) || (tk == RBrace && !t_close) {
+        return false;
+    }
+    // (S7) a? and the < > of a type
+    if (matches!(tk, Question | Lt | Gt) && m.ty(t.start).is_some()) || (pk == Lt && m.ty(p.start).is_some()) {
         return false;
     }
     if matches!(pk, LParen | LBracket | Dot | DotDot | DotDotDot) || (pk == LBrace && !p_block_open) || p_unary {

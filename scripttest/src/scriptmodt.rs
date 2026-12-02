@@ -26,7 +26,7 @@ use script::{Cx, ErrorKind, Fail, Host, Limits, Pause, PauseReason, Status, Step
 use crate::T;
 
 /// the benchmark programs: (name, source); each prints one line
-const BENCH: &[(&str, &str)] = &[
+pub const BENCH: [(&str, &str); 6] = [
     ("calls", "fn fib(n) { if n < 2 { return n } return fib(n - 1) + fib(n - 2) }\nprint(fib(25))"),
     ("loop", "let s = 0\nlet i = 0\nwhile i < 1000000 {\n  s += i % 7\n  i += 1\n}\nprint(s)"),
     ("for", "let s = 0\nfor i in 0..300000 {\n  let x = i * 3\n  if x % 2 == 0 { s += x } else { s -= 1 }\n}\nprint(s)"),

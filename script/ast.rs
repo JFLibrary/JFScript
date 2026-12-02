@@ -9,6 +9,12 @@
 //   Pattern { span, kind }   (S3) what let, parameters, for and comprehensions bind: a name,
 //                            [a, b, ...rest], {a, b: c}, p = default; Target leaves in a
 //                            destructuring assignment ([a, b] = [b, a])
+//   TypeExpr { span, text, names }   (S7) a type annotation, `: T` after a name or a whole
+//                            pattern in let and in parameters (Pattern::ty, with Pattern::optional
+//                            for `name?`) and after the ) of a function (FnDef::ret).  It means
+//                            nothing to the compiler; typechk.rs and the language services read it
+//   TypeMark { start, end, kind }   (S7) the tokens of every annotation (Program::types), also of
+//                            statements that did not parse
 //   Span                     bytes start..end plus line and column of the start (1-based,
 //                            columns count characters); a name's span.start is unique per
 //                            source, a key for side tables of later passes
@@ -67,6 +73,45 @@ pub struct Program {
     /// the name given to parse() (a file name for messages)
     pub name: String,
     pub body: Vec<Stmt>,
+    /// (S7) the tokens of the type annotations by position, those of statements that did not
+    /// parse too (empty: a script without annotations, the passes about types skip it)
+    pub types: Vec<TypeMark>,
+}
+
+/// (S7) a type annotation as written, without the `:` before it
+#[derive(Clone, PartialEq, Debug)]
+pub struct TypeExpr {
+    pub span: Span,
+    /// the type as script::Api writes types: "int", "list<str>", "shape | nil"
+    pub text: String,
+    /// the words in it, in source order (list, T of list<T>, each type of a union)
+    pub names: Vec<Name>,
+}
+
+/// (S7) a token of a type annotation
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct TypeMark {
+    pub start: u32,
+    pub end: u32,
+    pub kind: MarkKind,
+}
+
+/// (S7) what a token of a type annotation is
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MarkKind {
+    /// the `:` before the type
+    Colon,
+    /// the `?` of an optional parameter
+    Optional,
+    /// a type's name (also nil and fn)
+    Word,
+    /// `<`, `>` and `|` (of a token `>=` the first half: let x: list<int>= [])
+    Op,
+}
+
+/// (S7) the mark that starts at byte `start`
+pub(crate) fn mark_at(marks: &[TypeMark], start: u32) -> Option<MarkKind> {
+    marks.binary_search_by_key(&start, |m| m.start).ok().map(|i| marks[i].kind)
 }
 
 /// { statements }
@@ -83,14 +128,22 @@ pub struct FnDef {
     pub span: Span,
     pub name: Option<Name>,
     pub params: Vec<Pattern>,
+    /// (S7) the type after the ): fn f(a): int { .. }
+    pub ret: Option<Box<TypeExpr>>,
     pub body: Block,
 }
 
 /// (S3) what a let, a parameter, a for loop or a comprehension's for clause binds
 #[derive(Clone, PartialEq, Debug)]
 pub struct Pattern {
+    /// (without its type annotation)
     pub span: Span,
     pub kind: PatKind,
+    /// (S7) the type after a let's or a parameter's name or whole pattern (of `x: int = 1` it is
+    /// at the x inside the Default: declared() finds it)
+    pub ty: Option<Box<TypeExpr>>,
+    /// (S7) a parameter written `name?`: a call may leave it out
+    pub optional: bool,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -110,6 +163,16 @@ pub enum PatKind {
 }
 
 impl Pattern {
+    /// a pattern without a type
+    pub fn new(span: Span, kind: PatKind) -> Pattern {
+        Pattern { span, kind, ty: None, optional: false }
+    }
+
+    /// (S7) the type annotation of a let's or a parameter's pattern (with or without a default)
+    pub fn declared(&self) -> Option<&TypeExpr> {
+        self.inner().ty.as_deref()
+    }
+
     /// the name of a pattern that is one (`x`, also `x = 1`)
     pub fn name(&self) -> Option<&Name> {
         match &self.kind {
@@ -520,12 +583,31 @@ fn func(o: &mut String, f: &FnDef) {
         pattern(o, p);
     }
     o.push_str(") ");
+    if let Some(t) = &f.ret {
+        // (S7) (fn f (a) (: int) (block ..))
+        o.push_str("(: ");
+        o.push_str(&t.text);
+        o.push_str(") ");
+    }
     block(o, &f.body);
     o.push(')');
 }
 
-/// x, [a b ...r], {a key:p}, (= p e); a Target leaf as its expression
+/// x, [a b ...r], {a key:p}, (= p e); a Target leaf as its expression; (S7) with a type (: x int),
+/// (: x? int), an optional parameter without one x?
 fn pattern(o: &mut String, p: &Pattern) {
+    if let Some(t) = &p.ty {
+        o.push_str("(: ");
+        pattern_kind(o, p);
+        o.push(' ');
+        o.push_str(&t.text);
+        o.push(')');
+    } else {
+        pattern_kind(o, p);
+    }
+}
+
+fn pattern_kind(o: &mut String, p: &Pattern) {
     match &p.kind {
         PatKind::Name(n) => o.push_str(&n.text),
         PatKind::List(items, rest) => {
@@ -569,6 +651,9 @@ fn pattern(o: &mut String, p: &Pattern) {
             o.push(')');
         }
         PatKind::Target(e) => expr(o, e),
+    }
+    if p.optional {
+        o.push('?');
     }
 }
 

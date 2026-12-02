@@ -7,11 +7,11 @@
 // (S3) await with promises of the host and waiting invocations (scriptawaitt.rs), the syntax pass
 // (scriptsynt.rs), (S4) the origin of a host's calls: whose script set (scriptorigint.rs), (S5)
 // hardware float and its guard (scriptfloatt.rs; it sets flush to zero on its thread for a
-// moment, the only unsafe code here), the messages in the host's language: the table against
+// moment, the only unsafe code here), (S7) type annotations (scripttypet.rs), the messages in the host's language: the table against
 // the sources, English (scriptmsgt.rs; last, it switches the language and back).
 // They came from JFLib's coretest.  Console program; exit code 1 when a check fails.
 //
-//   cargo run -p scripttest -- [--only NAME]   a group alone: script, scriptvm, scriptlib, scriptls, scriptmod, scripthost, scriptawait, scriptsyn, scriptorigin, scriptfloat, scriptmsg
+//   cargo run -p scripttest -- [--only NAME]   a group alone: script, scriptvm, scriptlib, scriptls, scriptmod, scripthost, scriptawait, scriptsyn, scriptorigin, scriptfloat, scripttype, scriptmsg
 //   cargo run -p scripttest -- --bench vm      the VM's benchmark (scriptmodt.rs), what host objects cost (scripthostt.rs)
 //   cargo run -p scripttest -- --math FILE     answers for tools/script_math_check.py
 //   cargo run -p scripttest -- --float-corpus [SCALE]   (S5) the proof of hardware float:
@@ -38,6 +38,7 @@ mod scriptmodt;
 mod scriptorigint;
 mod scriptsynt;
 mod scriptt;
+mod scripttypet;
 mod scriptvmt;
 
 /// the result collector of a check group
@@ -85,7 +86,7 @@ fn run() -> i32 {
         scripthostt::bench();
         return 0;
     }
-    let groups: [(&'static str, fn(&mut T)); 11] = [
+    let groups: [(&'static str, fn(&mut T)); 12] = [
         ("script", scriptt::run),
         ("scriptvm", scriptvmt::run),
         ("scriptlib", scriptlibt::run),
@@ -96,6 +97,7 @@ fn run() -> i32 {
         ("scriptsyn", scriptsynt::run),
         ("scriptorigin", scriptorigint::run),
         ("scriptfloat", scriptfloatt::run),
+        ("scripttype", scripttypet::run),
         ("scriptmsg", scriptmsgt::run),
     ];
     let mut failed = 0;

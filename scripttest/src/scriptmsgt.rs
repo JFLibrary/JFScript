@@ -49,6 +49,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("stdlib.rs", include_str!("../../script/stdlib.rs")),
     ("strlib.rs", include_str!("../../script/strlib.rs")),
     ("task.rs", include_str!("../../script/task.rs")),
+    ("typechk.rs", include_str!("../../script/typechk.rs")),
     ("vm.rs", include_str!("../../script/vm.rs")),
 ];
 

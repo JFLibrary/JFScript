@@ -188,6 +188,8 @@ pub mod ls;
 mod lsdoc;
 pub mod api;
 mod lsapi;
+// (S7) the warnings about type annotations
+mod typechk;
 pub mod fmt;
 mod module;
 pub mod debug;
@@ -288,20 +290,29 @@ pub fn check(src: &str) -> Vec<Diagnostic> {
 /// check() with other predeclared names
 pub fn check_with(src: &str, globals: &[&str]) -> Vec<Diagnostic> {
     let (prog, mut d) = parse::parse_program("", src);
+    // (S7) the warnings about type annotations (none of this for a script without)
+    let types = typechk::check(&prog, src, &d);
     d.extend(check::resolve(&prog, globals));
+    d.extend(types);
     d.sort_by_key(|x| (x.line, x.col));
     d
 }
 
 /// (byte start, length, kind) of every token in source order, covering every byte; the
-/// `${` and `}` of interpolations are TokKind::Interp, the text around them Str
+/// `${` and `}` of interpolations are TokKind::Interp, the text around them Str; (S7) the words of
+/// type annotations are TokKind::Type (also nil and fn), also where the rest does not parse
 pub fn tokens(src: &str) -> Vec<(u32, u32, TokKind)> {
-    let (toks, _) = lex::lex(src);
+    let (mut toks, _) = lex::lex(src);
+    // (S7) only the parser knows the types
+    let types = if lex::may_have_types(&toks) { parse::parse_program("", src).0.types } else { Vec::new() };
+    lex::split_ge(&mut toks, &types);
     let mut out = Vec::with_capacity(toks.len() + 8);
     for t in &toks {
         let (s, e) = (t.start, t.end);
         match t.kind {
             TokKind::Eof => {}
+            TokKind::Pipe if ast::mark_at(&types, s).is_none() => out.push((s, e - s, TokKind::Error)),
+            TokKind::Ident | TokKind::Nil | TokKind::Fn if ast::mark_at(&types, s).is_some() => out.push((s, e - s, TokKind::Type)),
             TokKind::StrHead => {
                 out.push((s, e - 2 - s, TokKind::Str));
                 out.push((e - 2, 2, TokKind::Interp));
@@ -395,7 +406,7 @@ fn compile_api_in(name: &str, src: &str, api: &Api, shared: Option<&Arc<Api>>) -
     let (prog, mut d) = parse::parse_program(name, src);
     d.extend(lsapi::check_names(&prog, api, &[]));
     if !d.iter().any(|x| x.error) {
-        d.extend(lsapi::check_members(&prog, src, api));
+        d.extend(lsapi::check_members(&prog, src, api, &[]));
     }
     d.sort_by_key(|x| (x.line, x.col));
     let warnings = named(name, d.iter().filter(|x| !x.error).cloned().collect());
@@ -442,7 +453,7 @@ pub(crate) fn compile_shared(name: &str, src: &str, strict: Option<&code::Strict
         Some(code::Strict { api: Some(api), .. }) => {
             d.extend(lsapi::check_names(&prog, api, &names));
             if !d.iter().any(|x| x.error) {
-                d.extend(lsapi::check_members(&prog, src, api));
+                d.extend(lsapi::check_members(&prog, src, api, &[]));
             }
         }
         Some(s) => {

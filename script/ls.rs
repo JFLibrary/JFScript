@@ -73,6 +73,14 @@
 // and a variable's type; signature help a method's parameters with their types; check warns
 // about members the type does not have.  Where the type is not known, everything is as before.
 //
+// Type annotations (S7): a type word is no variable (definition, references and rename leave it
+// alone); where a type may stand completion offers the language's types and the description's,
+// hover tells what a type word is; the labels of functions, parameters and lets show their
+// annotations ("fn area(r: float, h?: float): float"), an imported module's too.  A script with
+// annotations gets the types of lsapi.rs without a description as well (completion of `s.` for
+// s: str, the results of its functions), and check warns where a value does not fit its
+// annotation (typechk.rs).
+//
 // Doc comments: the `///` lines right above a fn or let (no blank line between) belong to it;
 // their text without the slashes and one blank is the doc.  Positions: bytes into src (a
 // position at the end of a word belongs to the word); spans as ast::Span (lines and columns
@@ -133,8 +141,14 @@ pub struct Symbol {
     /// it later, top-level code from `from` on)
     pub scope: (u32, u32),
     pub from: u32,
-    /// the parameters of a fn, also of a let bound to fn(..) { }
+    /// the parameters of a fn, also of a let bound to fn(..) { }, (S7) with their types ("r: float")
     pub params: Vec<String>,
+    /// (S7) the declared result of such a fn ("" none)
+    pub ret: String,
+    /// (S7) the type after the name of a let or a parameter ("" none)
+    pub declared: String,
+    /// (S7) a parameter written `name?`
+    pub optional: bool,
     /// the doc comment (see the module comment)
     pub doc: String,
     /// the symbol of the fn (or the let of a fn literal) it is declared in
@@ -168,6 +182,8 @@ pub struct Index {
     /// (S3) where a shorthand {a} names a variable (map literals and patterns), sorted: a rename
     /// writes {a: new} there
     pub(crate) shorthand: Vec<u32>,
+    /// (S7) the tokens of type annotations: their words are no names of variables
+    pub(crate) types: Vec<TypeMark>,
 }
 
 impl Index {
@@ -316,8 +332,9 @@ pub enum ItemKind {
     Module,
     /// math.pi, int.max
     Constant,
-    /// a value of the host (config)
+    /// a value of the host (config), (S7) in an annotation a type of the host
     Value,
+    /// (S7) in an annotation a type of the language
     Keyword,
 }
 
@@ -562,9 +579,9 @@ pub(crate) fn index_of(prog: &Program, src: &str) -> Index {
     for s in &prog.body {
         let mut new: Vec<usize> = Vec::new();
         let id = match &s.kind {
-            StmtKind::Let { pat: Pattern { kind: PatKind::Name(name), .. }, init } => {
+            StmtKind::Let { pat: pat @ Pattern { kind: PatKind::Name(name), .. }, init } => {
                 let id = r.add(name, SymKind::Global, s.span, all, s.span.end, 0, None);
-                r.let_info(id, init.as_ref());
+                r.let_info(id, pat, init.as_ref());
                 new.push(id);
                 Some(id)
             }
@@ -614,7 +631,7 @@ pub(crate) fn index_of(prog: &Program, src: &str) -> Index {
     }
     r.uses.sort_by_key(|u| u.span.start);
     r.shorthand.sort_unstable();
-    Index { symbols: r.syms, uses: r.uses, shorthand: r.shorthand }
+    Index { symbols: r.syms, uses: r.uses, shorthand: r.shorthand, types: prog.types.clone() }
 }
 
 impl Res<'_> {
@@ -630,6 +647,9 @@ impl Res<'_> {
             scope,
             from,
             params: params.map_or(Vec::new(), |p| p.iter().map(param_label).collect()),
+            ret: String::new(),
+            declared: String::new(),
+            optional: false,
             doc,
             parent,
             import: None,
@@ -642,16 +662,22 @@ impl Res<'_> {
     fn add_fn(&mut self, n: &Name, f: &FnDef, scope: (u32, u32), scope_id: u32) -> usize {
         let id = self.add(n, SymKind::Fn, f.span, scope, scope.0, scope_id, Some(&f.params));
         self.syms[id].ty = "fn";
+        self.syms[id].ret = ret_text(f);
         id
     }
 
-    /// the type, the parameters of a fn literal and the path of an import of a let's value
-    fn let_info(&mut self, id: usize, init: Option<&Expr>) {
-        let Some(e) = init else { return };
+    /// the type, the parameters of a fn literal and the path of an import of a let's value, (S7)
+    /// its annotation
+    fn let_info(&mut self, id: usize, pat: &Pattern, init: Option<&Expr>) {
         let s = &mut self.syms[id];
+        s.declared = pat.ty.as_ref().map_or(String::new(), |t| t.text.clone());
+        let Some(e) = init else { return };
         s.ty = type_of(e);
         match &e.kind {
-            ExprKind::Fn(f) => s.params = f.params.iter().map(param_label).collect(),
+            ExprKind::Fn(f) => {
+                s.params = f.params.iter().map(param_label).collect();
+                s.ret = ret_text(f);
+            }
             ExprKind::Call(f, args) if matches!(&f.kind, ExprKind::Var(n) if n == "import") => {
                 if let [Expr { kind: ExprKind::Str(p), .. }] = args.as_slice() {
                     s.import = Some(p.clone());
@@ -722,6 +748,8 @@ impl Res<'_> {
         match &p.kind {
             PatKind::Name(n) => {
                 let id = self.add(n, kind, decl.unwrap_or(n.span), range, from.unwrap_or(range.0), sid, None);
+                self.syms[id].declared = p.ty.as_ref().map_or(String::new(), |t| t.text.clone());
+                self.syms[id].optional = p.optional;
                 self.declare(id);
             }
             PatKind::List(items, rest) => {
@@ -768,9 +796,9 @@ impl Res<'_> {
                     let id = self.scopes.last().and_then(|(_, v)| v.iter().copied().find(|&i| self.syms[i].span == f.name.as_ref().map_or(Span::default(), |n| n.span)));
                     self.func(f, id);
                 }
-                StmtKind::Let { pat: Pattern { kind: PatKind::Name(name), .. }, init } => {
+                StmtKind::Let { pat: pat @ Pattern { kind: PatKind::Name(name), .. }, init } => {
                     let id = self.add(name, SymKind::Local, s.span, (s.span.end, b.span.end), s.span.end, sid, None);
-                    self.let_info(id, init.as_ref());
+                    self.let_info(id, pat, init.as_ref());
                     if let Some(e) = init {
                         let around = self.parents.last().copied().flatten();
                         let p = if self.syms[id].ty == "fn" { Some(id) } else { around };
@@ -984,15 +1012,32 @@ impl Res<'_> {
 }
 
 /// a parameter as the signature shows it: "a", "b = 2", "[x, y]" (the default's text when it
-/// is short and simple, else "…")
+/// is short and simple, else "…"), (S7) "r: float", "h?: float", "b: int = 2"
 fn param_label(p: &Pattern) -> String {
-    match (&p.kind, p.default()) {
-        (PatKind::Default(x, _), Some(d)) => match short_text(d) {
-            Some(t) => format!("{} = {}", x.label(), t),
-            None => format!("{} = …", x.label()),
-        },
-        _ => p.label(),
+    let x = p.inner();
+    let mut s = x.label();
+    if x.optional {
+        s.push('?');
     }
+    if let Some(t) = &x.ty {
+        s.push_str(": ");
+        s.push_str(&t.text);
+    }
+    if let Some(d) = p.default() {
+        s.push_str(" = ");
+        s.push_str(short_text(d).as_deref().unwrap_or("…"));
+    }
+    s
+}
+
+/// (S7) the declared result of a function, "" without one
+fn ret_text(f: &FnDef) -> String {
+    f.ret.as_ref().map_or(String::new(), |t| t.text.clone())
+}
+
+/// (S7) ": T" for a declared type, nothing for none
+fn colon(ty: &str) -> String {
+    if ty.is_empty() { String::new() } else { format!(": {}", ty) }
 }
 
 /// a literal or a name as written (a parameter's default in a signature)
@@ -1033,18 +1078,29 @@ fn type_of(e: &Expr) -> &'static str {
     }
 }
 
-/// the declaration line of a symbol: "fn greet(name)", "let hits", "let f = fn(a)", "name"
+/// the declaration line of a symbol: "fn greet(name)", "let hits", "let f = fn(a)", "name", (S7)
+/// with its types: "fn area(r: float): float", "let x: int", "h?: float"
 fn sig_of(s: &Symbol) -> String {
     match s.kind {
-        SymKind::Fn => format!("fn {}({})", s.name, s.params.join(", ")),
-        SymKind::Global | SymKind::Local if s.ty == "fn" => format!("let {} = fn({})", s.name, s.params.join(", ")),
+        SymKind::Fn => format!("fn {}({}){}", s.name, s.params.join(", "), colon(&s.ret)),
+        SymKind::Global | SymKind::Local if s.ty == "fn" => format!("let {} = fn({}){}", s.name, s.params.join(", "), colon(&s.ret)),
         SymKind::Global | SymKind::Local => match &s.import {
             Some(p) => format!("let {} = import(\"{}\")", s.name, p),
-            None => format!("let {}", s.name),
+            None => format!("let {}{}", s.name, colon(&s.declared)),
         },
         SymKind::Loop => format!("for {}", s.name),
         SymKind::Catch => format!("catch {}", s.name),
-        SymKind::Param => String::from(s.name.as_str()),
+        SymKind::Param => format!("{}{}{}", s.name, if s.optional { "?" } else { "" }, colon(&s.declared)),
+    }
+}
+
+/// (S7) the types of a script's names: with the host's description, and without one (`none`, an
+/// empty one) for a script with annotations
+fn types_of<'a>(prog: &Program, idx: &'a Index, cx: &Context<'a>, none: &'a Api) -> Option<Types<'a>> {
+    match cx.api {
+        Some(api) => Some(lsapi::infer(prog, idx, api)),
+        None if !prog.types.is_empty() => Some(lsapi::infer(prog, idx, none)),
+        None => None,
     }
 }
 
@@ -1084,6 +1140,10 @@ pub fn definition<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Option
     let (toks, _) = lex::lex(src);
     let k = word_at(&toks, pos)?;
     let idx = index(src);
+    if mark_at(&idx.types, toks[k].start).is_some() {
+        // (S7) a type is declared by the host or the language
+        return None;
+    }
     if let Some(r) = receiver(&toks, k) {
         if toks[r].kind != TokKind::Ident {
             return None;
@@ -1276,10 +1336,14 @@ pub fn complete<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Completi
     let prefix = &src[start as usize..pos as usize];
     let (prog, _) = crate::parse_partial("", src);
     let idx = index_of(&prog, src);
-    let types = cx.api.map(|api| lsapi::infer(&prog, &idx, api));
+    let none = Api::default();
+    let types = types_of(&prog, &idx, cx, &none);
     let mut c: Vec<Cand> = Vec::new();
     let member = prev.filter(|&p| toks[p].kind == TokKind::Dot);
+    // (S7) after the : of an annotation, the < and the | of a type
+    let ty = prev.is_some_and(|p| mark_at(&idx.types, toks[p].start).is_some() && matches!(toks[p].kind, TokKind::Colon | TokKind::Lt | TokKind::Pipe));
     match member {
+        _ if ty => type_items(cx, &mut c),
         Some(d) => {
             let r = prev_sig(&toks, d);
             // (S2) a receiver whose type the host's description tells
@@ -1288,7 +1352,7 @@ pub fn complete<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Completi
                 _ => None,
             };
             match known {
-                Some(k) => typed_members(types.as_ref(), k, cx, &mut c),
+                Some(k) => typed_members(types.as_ref().map(|t| t.api), k, cx, &mut c),
                 None => members(src, &toks, &idx, r, cx, &mut c),
             }
         }
@@ -1322,6 +1386,17 @@ pub fn complete<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Completi
         }
     }
     Completion { start, end, items }
+}
+
+/// (S7) the types an annotation may name: the language's and the description's
+fn type_items(cx: &Context, c: &mut Vec<Cand>) {
+    for t in cx.api.map_or(&[][..], |a| &a.types[..]) {
+        let word = if t.value { crate::api::EntryKind::ValueType.word() } else { t!("Typ") };
+        c.push(Cand { item: Item { label: t.name.clone(), kind: ItemKind::Value, detail: String::from(word), doc: t.doc.clone() }, rank: 2 });
+    }
+    for t in crate::api::BUILTIN_TYPES {
+        c.push(Cand { item: Item { label: String::from(*t), kind: ItemKind::Keyword, detail: String::from(t!("Typ")), doc: String::new() }, rank: 3 });
+    }
 }
 
 fn clamp_pos(src: &str, pos: u32) -> u32 {
@@ -1572,8 +1647,8 @@ fn global_item(api: &Api, label: &str, g: &crate::api::Global) -> Item {
 
 /// (S2) the members of a receiver whose type the description tells: a host type's properties
 /// and methods (and on / off when it has events), a library type's methods, a namespace's names
-fn typed_members(types: Option<&Types>, k: Known, cx: &Context, c: &mut Vec<Cand>) {
-    let (Some(api), Some(_)) = (cx.api, types) else { return };
+fn typed_members(api: Option<&Api>, k: Known, cx: &Context, c: &mut Vec<Cand>) {
+    let Some(api) = api else { return };
     match k {
         Known::Ns(ns) => {
             let pre = format!("{}.", ns);
@@ -1677,15 +1752,19 @@ pub fn hover<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Option<Hove
     let (toks, _) = lex::lex(src);
     let k = word_at(&toks, pos)?;
     let t = toks[k];
-    if t.kind != TokKind::Ident {
-        return None;
-    }
     let lines = Lines::new(src);
     let span = lines.span(src, t.start, t.end);
     let name = text_of(src, &t);
     let (prog, _) = crate::parse_partial("", src);
+    if mark_at(&prog.types, t.start).is_some() {
+        return type_hover(span, name, cx);
+    }
+    if t.kind != TokKind::Ident {
+        return None;
+    }
     let idx = index_of(&prog, src);
-    let types = cx.api.map(|api| lsapi::infer(&prog, &idx, api));
+    let none = Api::default();
+    let types = types_of(&prog, &idx, cx, &none);
     if prev_sig(&toks, k).is_some_and(|d| toks[d].kind == TokKind::Dot) {
         let r = receiver(&toks, k);
         let (sig, kind, doc) = member_doc(src, &toks, &idx, r, name, cx, types.as_ref())?;
@@ -1707,7 +1786,7 @@ pub fn hover<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Option<Hove
         let s2 = &idx.symbols[s];
         let mut sig = sig_of(s2);
         // (S2) the type the host's description tells
-        if let Some(ty) = types.as_ref().map(|t| t.sym[s].as_str()).filter(|t| !t.is_empty() && s2.kind != SymKind::Fn && s2.ty != "fn") {
+        if let Some(ty) = types.as_ref().map(|t| t.sym[s].as_str()).filter(|t| !t.is_empty() && s2.kind != SymKind::Fn && s2.ty != "fn" && s2.declared.is_empty()) {
             sig = format!("{}: {}", sig, ty);
         }
         return Some(Hover { span, sig, kind: kind_of(&idx, s2), doc: s2.doc.clone() });
@@ -1736,6 +1815,17 @@ pub fn hover<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Option<Hove
         return Some(Hover { span, sig: String::from(name), kind: String::from(t!("Name des Hosts")), doc: String::new() });
     }
     None
+}
+
+/// (S7) hover on a word of a type annotation: a type of the language or the description (another
+/// name only without a description, where it may be a host's)
+fn type_hover(span: Span, name: &str, cx: &Context) -> Option<Hover> {
+    let host = cx.api.and_then(|a| a.get_type(name));
+    if host.is_none() && cx.api.is_some() && !crate::api::BUILTIN_TYPES.contains(&name) {
+        return None;
+    }
+    let kind = if host.is_some_and(|t| t.value) { crate::api::EntryKind::ValueType.word() } else { t!("Typ") };
+    Some(Hover { span, sig: String::from(name), kind: String::from(kind), doc: host.map_or(String::new(), |t| t.doc.clone()) })
 }
 
 /// (S3) a form of a host function or method: its label ("vec(x: float): vec"), description and
@@ -1817,10 +1907,10 @@ fn typed_member_doc(api: &Api, k: Known, name: &str) -> Option<(String, String, 
 
 /// (signature, kind, doc) of member `name` after receiver token r
 fn member_doc(src: &str, toks: &[Tok], idx: &Index, r: Option<usize>, name: &str, cx: &Context, types: Option<&Types>) -> Option<(String, String, String)> {
-    if let (Some(t), Some(rr), Some(api)) = (types, r, cx.api)
+    if let (Some(t), Some(rr)) = (types, r)
         && let Some(k) = t.chain(src, toks, rr)
     {
-        return typed_member_doc(api, k, name);
+        return typed_member_doc(t.api, k, name);
     }
     let lib = String::from(t!("Standardbibliothek"));
     match recv_of(src, toks, idx, r) {
@@ -1899,7 +1989,8 @@ pub fn signature<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Option<
     let dot = f.checked_sub(1).filter(|&j| toks[j].kind == TokKind::Dot);
     let (prog, _) = crate::parse_partial("", src);
     let idx = index_of(&prog, src);
-    let types = cx.api.map(|api| lsapi::infer(&prog, &idx, api));
+    let none = Api::default();
+    let types = types_of(&prog, &idx, cx, &none);
     // (S3) the forms: (label, doc, the signature when the description has one)
     let found: Vec<(String, String, Option<&Sig>)> = match dot {
         Some(d) => {
@@ -1926,7 +2017,7 @@ pub fn signature<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Option<
                 if s.kind != SymKind::Fn && s.ty != "fn" && s.kind != SymKind::Param {
                     return None;
                 }
-                alloc::vec![(format!("{}({})", s.name, s.params.join(", ")), s.doc.clone(), None)]
+                alloc::vec![(format!("{}({}){}", s.name, s.params.join(", "), colon(&s.ret)), s.doc.clone(), None)]
             }
             None => {
                 let typed = cx.api.map(|a| global_forms(a, name)).unwrap_or_default();
@@ -2258,10 +2349,13 @@ fn nested_expr(e: &Expr, idx: &Index, out: &mut Vec<DocSymbol>) {
 /// the built-ins and the library (an unknown one is an error, as compile_with makes it), else
 /// against script::GLOBALS as script::check; with an Api the members of known host types,
 /// (S3) removed names and with Api::check_calls the number of arguments of calls (warnings:
-/// lsapi.rs; the same as script::compile_api gives); sorted by position
+/// lsapi.rs; the same as script::compile_api gives), (S7) the warnings about type annotations
+/// (typechk.rs); sorted by position
 pub fn check<'a>(src: &str, cx: impl Into<Context<'a>>) -> Vec<Diagnostic> {
     let cx: Context = cx.into();
     let (prog, mut d) = crate::parse_partial("", src);
+    // (S7) what typechk.rs does not warn about: places with syntax errors
+    let syntax = if prog.types.is_empty() { Vec::new() } else { d.clone() };
     let mut roots: Vec<&str> = Vec::new();
     for h in cx.host {
         let root = h.name.split('.').next().unwrap_or(h.name);
@@ -2272,10 +2366,13 @@ pub fn check<'a>(src: &str, cx: impl Into<Context<'a>>) -> Vec<Diagnostic> {
     match cx.api {
         Some(api) => {
             d.extend(lsapi::check_names(&prog, api, &roots));
-            d.extend(lsapi::check_members(&prog, src, api));
+            d.extend(lsapi::check_members(&prog, src, api, &syntax));
         }
         None if roots.is_empty() => d.extend(crate::check::resolve(&prog, crate::GLOBALS)),
         None => d.extend(crate::check::resolve_strict(&prog, &crate::known_names(&roots), None)),
+    }
+    if cx.api.is_none() {
+        d.extend(crate::typechk::check(&prog, src, &syntax));
     }
     d.sort_by_key(|x| (x.line, x.col));
     d

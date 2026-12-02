@@ -22,6 +22,17 @@
 //   (with defaults `b = 2`), after for and in the for clauses of [e for x in xs if c]; a
 //   statement [a, b] = v assigns through a list pattern.  In a call, `name: e` is a named
 //   argument; positional arguments come first.  {a, b} in a map literal is {a: a, b: b}.
+//   (S7) Type annotations:
+//     let PATTERN [: TYPE] [= e]       fn [name](PARAM, ..) [: TYPE] { .. }
+//     PARAM = PATTERN [: TYPE] [= e]  |  name? [: TYPE]
+//     TYPE  = ALT { | ALT }            ALT = word  |  list<TYPE>  |  promise<TYPE>
+//   A word is a name, nil or fn.  The : and the | may start a line; a type may follow on the next
+//   line when that is indented more than the statement.  Inside a map pattern the : renames, a
+//   list pattern's items, for, catch and a call's arguments have no types.  Types nest at most
+//   MAX_TYPE_DEPTH deep (each < counts as a level of MAX_DEPTH too) and have at most
+//   MAX_TYPE_WORDS words.  The lexer's >= after a type is its > and the = of the value.  A type
+//   that is missing (half typed) is reported and the rest parses on without it.  Program::types
+//   keeps the tokens of every annotation, read before a later error ended its statement too.
 
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
@@ -33,6 +44,11 @@ use crate::Diagnostic;
 
 /// nesting limit of blocks and expressions (the links of operator and call chains count)
 pub const MAX_DEPTH: u32 = 100;
+
+/// (S7) nesting limit of a type annotation: list<list<..>>
+const MAX_TYPE_DEPTH: u32 = 8;
+/// (S7) the most words of one type annotation
+const MAX_TYPE_WORDS: usize = 32;
 
 const BP_EQ: u8 = 4;
 const BP_CMP: u8 = 5;
@@ -55,15 +71,22 @@ struct Parser<'a> {
     depth: u32,
     /// a let / fn whose name was read when its statement failed (keeps the name declared)
     pending: Option<Box<Stmt>>,
+    /// (S7) the tokens of the type annotations read so far
+    marks: Vec<TypeMark>,
 }
 
 /// see the module comment
 pub fn parse_program(name: &str, src: &str) -> (Program, Vec<Diagnostic>) {
     let (all, diags) = lex::lex(src);
     let toks = lex::significant(&all, src);
-    let mut p = Parser { src, toks, pos: 0, diags, nl_sig: true, stmt_col: 1, stmt_start: 0, open: Vec::new(), depth: 0, pending: None };
+    let mut p = Parser { src, toks, pos: 0, diags, nl_sig: true, stmt_col: 1, stmt_start: 0, open: Vec::new(), depth: 0, pending: None, marks: Vec::new() };
     let body = p.stmt_list(true);
-    let mut d = p.diags;
+    let types = p.marks;
+    // (S7) a | outside a type is an unexpected character (before the parser's errors, as the
+    // lexer's are)
+    let mut d: Vec<Diagnostic> = Vec::new();
+    d.extend(all.iter().filter(|t| t.kind == TokKind::Pipe && mark_at(&types, t.start).is_none()).map(lex::pipe_error));
+    d.extend(p.diags);
     d.sort_by_key(|x| (x.line, x.col));
     let mut out: Vec<Diagnostic> = Vec::with_capacity(d.len());
     for x in d {
@@ -71,7 +94,7 @@ pub fn parse_program(name: &str, src: &str) -> (Program, Vec<Diagnostic>) {
             out.push(x);
         }
     }
-    (Program { name: name.to_string(), body }, out)
+    (Program { name: name.to_string(), body, types }, out)
 }
 
 fn closer(k: TokKind) -> TokKind {
@@ -199,7 +222,7 @@ impl<'a> Parser<'a> {
             TokKind::Colon => String::from(t!("Unerwarteter Doppelpunkt")),
             TokKind::Semi => String::from(t!("Unerwartetes Semikolon")),
             TokKind::Eof => String::from(t!("Unerwartetes Ende des Skripts")),
-            TokKind::Error => tf!("Unerwartetes Zeichen {}", s),
+            TokKind::Error | TokKind::Pipe => tf!("Unerwartetes Zeichen {}", s),
             k if k.is_keyword() => tf!("Unerwartetes Schlüsselwort {}", s),
             _ => tf!("Unerwarteter Operator {}", s),
         }
@@ -441,8 +464,12 @@ impl<'a> Parser<'a> {
     #[inline(never)]
     fn let_stmt(&mut self) -> PResult<Stmt> {
         let kw = self.advance();
-        let pat = self.pattern(de!("Nach let fehlt ein Name"))?;
-        self.pending = Some(Box::new(Stmt { span: self.since(kw), kind: StmtKind::Let { pat: pat.clone(), init: None } }));
+        let mut pat = self.pattern(de!("Nach let fehlt ein Name"))?;
+        self.keep_let(kw, &pat);
+        if self.at(TokKind::Colon) || (self.at(TokKind::Question) && self.peek_at(1).kind == TokKind::Colon) {
+            self.annotation(&mut pat, false)?;
+            self.keep_let(kw, &pat);
+        }
         let init = if self.at(TokKind::Assign) {
             self.advance();
             Some(self.expr()?)
@@ -450,12 +477,189 @@ impl<'a> Parser<'a> {
             None
         } else if self.stmt_ends() {
             return self.fail(t!("Hier fehlt = mit dem Wert, den das Muster zerlegt"));
+        } else if pat.ty.is_some() {
+            return self.fail(t!("Hier fehlt = nach dem Typ"));
         } else {
             return self.fail(t!("Hier fehlt = nach dem Namen"));
         };
         let sp = self.since(kw);
         self.end_stmt()?;
         Ok(Stmt { span: sp, kind: StmtKind::Let { pat, init } })
+    }
+
+    /// the let as far as it is read, in case the rest fails
+    #[inline(never)]
+    fn keep_let(&mut self, kw: Tok, pat: &Pattern) {
+        self.pending = Some(Box::new(Stmt { span: self.since(kw), kind: StmtKind::Let { pat: pat.clone(), init: None } }));
+    }
+
+    // ---- (S7) type annotations (see the module comment)
+
+    /// the current token is one of an annotation: note it and go on
+    fn mark(&mut self, kind: MarkKind) -> Tok {
+        let t = self.advance();
+        self.marks.push(TypeMark { start: t.start, end: t.end, kind });
+        t
+    }
+
+    /// `: T` after the pattern of a let or (param) of a parameter, there also `?` and `? : T`
+    #[inline(never)]
+    fn annotation(&mut self, p: &mut Pattern, param: bool) -> PResult<()> {
+        if self.at(TokKind::Question) {
+            let q = span(self.mark(MarkKind::Optional));
+            if !param {
+                self.error(q, t!("? gibt es nur bei Parametern – eine Variable, die nil sein darf, schreibt man let x: int | nil"));
+            } else if !matches!(p.kind, PatKind::Name(_)) {
+                self.error(q, t!("? gibt es nur nach einem Namen – ein Muster bekommt einen Vorgabewert: {x, y} = …"));
+            } else {
+                p.optional = true;
+            }
+        }
+        if self.at(TokKind::Colon) {
+            self.mark(MarkKind::Colon);
+            p.ty = self.type_expr(false)?;
+        }
+        if p.optional && self.at(TokKind::Assign) {
+            self.error_here(t!("? und ein Vorgabewert zusammen gibt es nicht – mit dem Vorgabewert darf der Parameter schon fehlen"));
+        }
+        Ok(())
+    }
+
+    /// `: T` after the ) of a function, if it is there
+    #[inline(never)]
+    fn ret_type(&mut self) -> PResult<Option<Box<TypeExpr>>> {
+        if !self.at(TokKind::Colon) {
+            return Ok(None);
+        }
+        self.mark(MarkKind::Colon);
+        self.type_expr(true)
+    }
+
+    /// a type; None: it is missing (reported).  ret: a function's result, a { begins its body
+    #[inline(never)]
+    fn type_expr(&mut self, ret: bool) -> PResult<Option<Box<TypeExpr>>> {
+        let first = self.peek();
+        if !ret && first.kind == TokKind::LBrace && !self.boundary() {
+            return self.fail(t!("Einen Typ für eine Map mit ihren Feldern gibt es nicht – schreibe map"));
+        }
+        let mut t = TypeExpr { span: Span { end: first.start, ..span(first) }, text: String::new(), names: Vec::new() };
+        self.union(&mut t, 0)?;
+        Ok(if t.names.is_empty() { None } else { Some(Box::new(t)) })
+    }
+
+    /// the alternatives of a type into t; depth: the < around it
+    #[inline(never)]
+    fn union(&mut self, t: &mut TypeExpr, depth: u32) -> PResult<()> {
+        let mut more = false;
+        loop {
+            let w = self.peek();
+            let word = match w.kind {
+                TokKind::Ident | TokKind::Nil => true,
+                // (fn name( .. is a declaration: the type is missing)
+                TokKind::Fn => self.peek_at(1).kind != TokKind::Ident,
+                _ => false,
+            };
+            if !word || self.boundary() {
+                let soft = self.boundary()
+                    || matches!(w.kind, TokKind::Comma | TokKind::RParen | TokKind::RBrace | TokKind::RBracket | TokKind::LBrace | TokKind::Assign | TokKind::Semi | TokKind::Gt | TokKind::Ge);
+                self.error_here(t!("Hier fehlt ein Typ, z. B. int, str oder list<int>"));
+                return if soft { Ok(()) } else { Err(Fail) };
+            }
+            if t.names.len() >= MAX_TYPE_WORDS {
+                return self.fail(tf!("Der Typ ist zu lang (höchstens {} Namen)", MAX_TYPE_WORDS));
+            }
+            self.mark(MarkKind::Word);
+            if more {
+                t.text.push_str(" | ");
+            }
+            more = true;
+            self.type_word(t, w, depth)?;
+            if self.at(TokKind::Pipe) {
+                self.mark(MarkKind::Op);
+            } else if self.at(TokKind::OrOr) {
+                self.error_here(t!("Zwischen zwei Typen steht ein einzelnes |"));
+                self.advance();
+            } else {
+                return Ok(());
+            }
+        }
+    }
+
+    /// one word of a type (read already) with what follows it: <T>, or a form that other
+    /// languages have and this one has not
+    #[inline(never)]
+    fn type_word(&mut self, t: &mut TypeExpr, w: Tok, depth: u32) -> PResult<()> {
+        let name = self.text(w);
+        let from = t.text.len();
+        t.text.push_str(name);
+        t.names.push(Name { text: name.to_string(), span: span(w) });
+        t.span.end = w.end;
+        let n = self.peek();
+        match n.kind {
+            TokKind::Lt => {
+                let generic = name == "list" || name == "promise";
+                if !generic {
+                    self.error(span(w), tf!("{}<…> gibt es nicht – einen Typ in < > haben nur list und promise", name));
+                }
+                if depth >= MAX_TYPE_DEPTH {
+                    return self.fail(tf!("Der Typ ist zu tief verschachtelt (höchstens {} Ebenen)", MAX_TYPE_DEPTH));
+                }
+                self.enter(false)?;
+                self.mark(MarkKind::Op);
+                let mut inner = TypeExpr { span: t.span, text: String::new(), names: Vec::new() };
+                self.union(&mut inner, depth + 1)?;
+                while !generic && self.at(TokKind::Comma) {
+                    // (map<str, int>: reported above)
+                    self.advance();
+                    self.union(&mut inner, depth + 1)?;
+                }
+                if generic && !inner.text.is_empty() {
+                    t.text.push('<');
+                    t.text.push_str(&inner.text);
+                    t.text.push('>');
+                    t.names.append(&mut inner.names);
+                }
+                self.depth -= 1;
+                t.span.end = self.type_close()?;
+            }
+            TokKind::LParen if w.kind == TokKind::Fn && !n.nl => {
+                return self.fail(t!("Funktionstypen mit Parametern gibt es nicht – schreibe fn"));
+            }
+            TokKind::LBracket if !n.nl && self.peek_at(1).kind == TokKind::RBracket => {
+                self.error(span(w), tf!("{}[] gibt es nicht – schreibe list<{}>", name, name));
+                t.text.insert_str(from, "list<");
+                t.text.push('>');
+                self.advance();
+                t.span.end = self.advance().end;
+            }
+            TokKind::Question if !n.nl => {
+                self.error(span(n), tf!("{}? gibt es nicht – schreibe {} | nil", name, name));
+                t.text.push_str(" | nil");
+                t.span.end = self.advance().end;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// the > of list<T> -> where it ends; `>=` is the > and the = after the type
+    #[inline(never)]
+    fn type_close(&mut self) -> PResult<u32> {
+        let g = self.peek();
+        match g.kind {
+            TokKind::Gt => Ok(self.mark(MarkKind::Op).end),
+            TokKind::Ge => {
+                self.marks.push(TypeMark { start: g.start, end: g.start + 1, kind: MarkKind::Op });
+                self.toks[self.pos] = Tok { kind: TokKind::Assign, start: g.start + 1, col: g.col + 1, nl: false, ..g };
+                Ok(g.start + 1)
+            }
+            _ => {
+                let soft = self.boundary() || matches!(g.kind, TokKind::Comma | TokKind::RParen | TokKind::RBrace | TokKind::LBrace | TokKind::Assign | TokKind::Semi);
+                let end = self.prev().end;
+                self.error_here(t!("Hier fehlt > nach dem Typ"));
+                if soft { Ok(end) } else { Err(Fail) }
+            }
+        }
     }
 
     // ---- (S3) patterns
@@ -469,12 +673,22 @@ impl<'a> Parser<'a> {
             TokKind::LBrace => self.map_pattern(),
             _ => {
                 let n = self.name(what)?;
-                Ok(Pattern { span: n.span, kind: PatKind::Name(n) })
+                Ok(Pattern::new(n.span, PatKind::Name(n)))
             }
         }
     }
 
-    /// a pattern with a default `p = e` (parameters, items and entries of patterns)
+    /// a parameter: a pattern, (S7) `?`, `: T`, and a default
+    fn param(&mut self) -> PResult<Pattern> {
+        let mut p = self.pattern(de!("Hier fehlt ein Parametername"))?;
+        let q = self.at(TokKind::Question) && matches!(self.peek_at(1).kind, TokKind::Colon | TokKind::Comma | TokKind::RParen | TokKind::Assign);
+        if q || self.at(TokKind::Colon) {
+            self.annotation(&mut p, true)?;
+        }
+        self.default_of(p)
+    }
+
+    /// a pattern with a default `p = e` (items and entries of patterns)
     fn pattern_default(&mut self, what: &'static str) -> PResult<Pattern> {
         let p = self.pattern(what)?;
         self.default_of(p)
@@ -489,7 +703,7 @@ impl<'a> Parser<'a> {
         self.enter(false)?;
         let e = self.expr()?;
         self.depth -= 1;
-        Ok(Pattern { span: p.span.to(e.span), kind: PatKind::Default(Box::new(p), Box::new(e)) })
+        Ok(Pattern::new(p.span.to(e.span), PatKind::Default(Box::new(p), Box::new(e))))
     }
 
     /// [a, b = 1, [c, d], ...rest]
@@ -505,7 +719,7 @@ impl<'a> Parser<'a> {
             if self.at(TokKind::DotDotDot) {
                 let d = self.advance();
                 let n = self.name(de!("Nach ... fehlt der Name für den Rest der Liste"))?;
-                rest = Some(Box::new(Pattern { span: span(d).to(n.span), kind: PatKind::Name(n) }));
+                rest = Some(Box::new(Pattern::new(span(d).to(n.span), PatKind::Name(n))));
                 if self.at(TokKind::Comma) {
                     self.advance();
                 }
@@ -522,6 +736,9 @@ impl<'a> Parser<'a> {
             if self.at(TokKind::RBracket) || self.boundary() || self.closes_outer() {
                 break;
             }
+            if self.at(TokKind::Colon) {
+                return self.fail(t!("In einem Muster gibt es keine Typen – der Typ steht nach dem ganzen Muster: let [a, b]: list<int> = …"));
+            }
             return self.fail(t!("Hier fehlt ein Komma , oder eine schließende eckige Klammer ]"));
         }
         self.nl_sig = saved;
@@ -531,7 +748,7 @@ impl<'a> Parser<'a> {
         if items.is_empty() && rest.is_none() {
             self.error(sp, t!("Ein leeres Muster [] bindet nichts"));
         }
-        Ok(Pattern { span: sp, kind: PatKind::List(items, rest) })
+        Ok(Pattern::new(sp, PatKind::List(items, rest)))
     }
 
     /// {a, b: c, d = 1, "k": e}
@@ -562,7 +779,7 @@ impl<'a> Parser<'a> {
                 self.pattern_default(de!("Nach dem Doppelpunkt fehlt ein Name oder ein Muster"))?
             } else if t.kind == TokKind::Ident {
                 // {a} and {a = 1}: the key is the name
-                let p = Pattern { span: key.span, kind: PatKind::Name(key.clone()) };
+                let p = Pattern::new(key.span, PatKind::Name(key.clone()));
                 self.default_of(p)?
             } else if t.kind == TokKind::Str {
                 return self.fail(t!("Nach einem Schlüssel in Anführungszeichen fehlt : und ein Name"));
@@ -587,7 +804,7 @@ impl<'a> Parser<'a> {
         if entries.is_empty() {
             self.error(sp, t!("Ein leeres Muster {} bindet nichts"));
         }
-        Ok(Pattern { span: sp, kind: PatKind::Map(entries) })
+        Ok(Pattern::new(sp, PatKind::Map(entries)))
     }
 
     /// a { at the start of a parameter is a map pattern ({w, h}, {w: 1}), not the body of a fn
@@ -612,9 +829,9 @@ impl<'a> Parser<'a> {
                 for x in items {
                     v.push(self.targets(x)?);
                 }
-                Ok(Pattern { span: sp, kind: PatKind::List(v, None) })
+                Ok(Pattern::new(sp, PatKind::List(v, None)))
             }
-            ExprKind::Var(_) | ExprKind::Field(..) | ExprKind::Index(..) => Ok(Pattern { span: sp, kind: PatKind::Target(Box::new(e)) }),
+            ExprKind::Var(_) | ExprKind::Field(..) | ExprKind::Index(..) => Ok(Pattern::new(sp, PatKind::Target(Box::new(e)))),
             _ => {
                 self.error(sp, t!("Im Muster vor = muss eine Variable, ein Feld, ein Index oder eine Liste davon stehen"));
                 Err(Fail)
@@ -626,13 +843,13 @@ impl<'a> Parser<'a> {
     fn fn_decl(&mut self) -> PResult<Stmt> {
         let kw = self.advance();
         let name = self.name(de!("Nach fn fehlt ein Name"))?;
-        let stub = FnDef { span: self.since(kw), name: Some(name.clone()), params: Vec::new(), body: Block { span: name.span, stmts: Vec::new() } };
+        let stub = FnDef { span: self.since(kw), name: Some(name.clone()), params: Vec::new(), ret: None, body: Block { span: name.span, stmts: Vec::new() } };
         self.pending = Some(Box::new(Stmt { span: stub.span, kind: StmtKind::Fn(stub) }));
         let f = self.fn_rest(kw, Some(name))?;
         Ok(Stmt { span: f.span, kind: StmtKind::Fn(f) })
     }
 
-    /// (params) { body } of a declaration or a literal
+    /// (params) { body } of a declaration or a literal, (S7) (params): T { body }
     #[inline(never)]
     fn fn_rest(&mut self, kw: Tok, name: Option<Name>) -> PResult<FnDef> {
         if !self.at(TokKind::LParen) {
@@ -644,7 +861,7 @@ impl<'a> Parser<'a> {
         let mut params = Vec::new();
         while !self.at(TokKind::RParen) && !(self.at(TokKind::LBrace) && !self.map_pattern_ahead()) && !self.at(TokKind::Eof) {
             // (S3) a pattern, with a default: fn f(a, [x, y], {w, h}, b = 2)
-            params.push(self.pattern_default(de!("Hier fehlt ein Parametername"))?);
+            params.push(self.param()?);
             if self.at(TokKind::Comma) {
                 self.advance();
                 continue;
@@ -662,8 +879,9 @@ impl<'a> Parser<'a> {
         } else {
             self.close()?;
         }
+        let ret = self.ret_type()?;
         let body = self.block()?;
-        Ok(FnDef { span: self.since(kw), name, params, body })
+        Ok(FnDef { span: self.since(kw), name, params, ret, body })
     }
 
     #[inline(never)]
@@ -706,6 +924,9 @@ impl<'a> Parser<'a> {
         } else {
             None
         };
+        if self.at(TokKind::Colon) {
+            return self.fail(t!("Eine Laufvariable hat keinen Typ: den gibt die Liste vor (let xs: list<int> = …)"));
+        }
         if !self.at(TokKind::In) {
             return self.fail(t!("Hier fehlt in, z. B. for x in liste { … }"));
         }
@@ -729,6 +950,9 @@ impl<'a> Parser<'a> {
         }
         self.advance();
         let var = if self.at(TokKind::Ident) { Some(self.name("")?) } else { None };
+        if var.is_some() && self.at(TokKind::Colon) {
+            return self.fail(t!("Die Variable von catch hat keinen Typ: throw wirft jeden Wert"));
+        }
         let catch = self.block()?;
         Ok(Stmt { span: self.since(kw), kind: StmtKind::Try { body, var, catch } })
     }

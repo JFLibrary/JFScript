@@ -1,0 +1,19 @@
+// (S7) type annotations: check reads them, the run does not
+fn area(r: float, h?: float, scale: float = 1): float { return r * (h ?? r) * scale }
+fn norm({x, y}: map): float { return math.hypot(x, y) }
+let shout = fn(s: str): str { return s.upper() + "!" }
+
+let names: list<str> = ["Anna", "Ben"]
+let [first, second]: list<str> = names
+let found: str | nil = nil
+let sizes: list<list<int>>= [[1, 2], [3]]
+let total: int = 0
+for row in sizes { for n in row { total += n } }
+
+print(area(2), area(2, 3), area(2, scale: 10), norm({x: 3, y: 4}))
+print(shout(first), second, found ?? "-", total)
+
+// what does not fit its type runs all the same
+let count: int = "drei"
+print(count, type(count), area(h: 2, r: 1.5))
+print(shout(5))

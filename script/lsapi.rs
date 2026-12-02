@@ -30,13 +30,22 @@
 // v of a vec), c ? a : b the type both branches share, [e for x in xs] list<T> when e's type T
 // is known; diagnostics warn about named arguments of a method of a known host type that fit
 // none of its forms (a host function's are errors: check.rs).
+//
+// (S7) Type annotations: an annotated name has its declared type, whatever is assigned to it
+// (`name?: T` is T | nil, `any` is not known), the names of an annotated pattern the types it
+// tells; a call of a fn of the script that nothing assigns to has the type after its ), in a chain
+// too.  Only in a script with annotations (Program::types) are also known: the results of len,
+// int, float, str, type and bytes, `a ?? b` of a T | nil and a T, and a fn's name as a fn; so a
+// script without them gets what it got before.  Without a description the services take an empty
+// one for such a script (ls.rs).  typechk.rs warns with these types.
 
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::api::{self, Api, Arg, GlobalKind, Sig};
+use crate::api::{self, Api, Arg, GlobalKind, Param, Sig};
 use crate::ast::*;
 use crate::lex::{Tok, TokKind};
 use crate::ls::Index;
@@ -76,35 +85,147 @@ pub(crate) struct Types<'a> {
     pub sym: Vec<String>,
     /// the assignments to the symbol disagree: not known, for good
     mixed: Vec<bool>,
+    /// (S7) an annotation declares the symbol's type
+    pub declared: Vec<bool>,
+    /// (S7) the fns of the script that nothing assigns to, by their symbol, with the declared types
+    /// of their parameters ("" none; a pattern's name is its label) and of their result
+    pub fns: BTreeMap<usize, Sig>,
+    /// (S7) the script has annotations (see the module comment)
+    typed: bool,
+    /// the symbols by the byte of their name, to find them
+    starts: Vec<(u32, usize)>,
     idx: &'a Index,
 }
 
 /// see the module comment
 pub(crate) fn infer<'a>(prog: &Program, idx: &'a Index, api: &'a Api) -> Types<'a> {
     let n = idx.symbols.len();
-    let mut t = Types { api, sym: vec![String::new(); n], mixed: vec![false; n], idx };
+    let mut starts: Vec<(u32, usize)> = idx.symbols.iter().enumerate().map(|(i, s)| (s.span.start, i)).collect();
+    starts.sort_unstable();
+    let typed = !prog.types.is_empty();
+    let mut t = Types { api, sym: vec![String::new(); n], mixed: vec![false; n], declared: vec![false; n], fns: BTreeMap::new(), typed, starts, idx };
+    if typed {
+        t.declare(prog);
+    }
     // a function may use a top-level let declared after it: a few passes until nothing changes
-    for _ in 0..4 {
+    let mut stable = false;
+    for _ in 0..if typed { 32 } else { 4 } {
         let before = t.sym.clone();
         for s in &prog.body {
             t.stmt(s);
         }
         if t.sym == before {
+            stable = true;
             break;
         }
     }
+    if typed && !stable {
+        // (S7) warnings come from these types: only the declared ones are certain
+        t.declared_only();
+    }
     t
+}
+
+/// (S7) a declared type as the services know it: "" for any, also in a union, list for list<any>
+fn known_type(ty: &str) -> &str {
+    match ty {
+        "list<any>" => "list",
+        "promise<any>" => "promise",
+        _ if api::alternatives(ty).contains(&"any") => "",
+        _ => ty,
+    }
 }
 
 impl Types<'_> {
     /// the symbol declared by the name at byte start
     fn decl(&self, start: u32) -> Option<usize> {
-        self.idx.symbols.iter().position(|s| s.span.start == start)
+        let k = self.starts.partition_point(|s| s.0 < start);
+        self.starts.get(k).filter(|s| s.0 == start).map(|s| s.1)
+    }
+
+    /// (S7) the types of the annotations: the names' and the functions'
+    fn declare(&mut self, prog: &Program) {
+        let written: BTreeSet<usize> = self.idx.uses.iter().filter(|u| u.write).filter_map(|u| u.sym).collect();
+        let mut pats: Vec<(&Pattern, String)> = Vec::new();
+        let mut fns: Vec<(u32, &FnDef)> = Vec::new();
+        /// the annotated parameters (a left-out one of `name?: T` is nil)
+        fn params<'p>(f: &'p FnDef, pats: &mut Vec<(&'p Pattern, String)>) {
+            for p in &f.params {
+                if let Some(t) = p.declared() {
+                    let ty = known_type(&t.text);
+                    let nil = p.inner().optional && !ty.is_empty() && !api::alternatives(ty).contains(&"nil");
+                    pats.push((p.inner(), if nil { format!("{} | nil", ty) } else { String::from(ty) }));
+                }
+            }
+        }
+        visit(&prog.body, &mut |n| match n {
+            Node::Stmt(s) => match &s.kind {
+                StmtKind::Let { pat, init } => {
+                    if let Some(t) = &pat.ty {
+                        pats.push((pat, String::from(known_type(&t.text))));
+                    }
+                    if let (PatKind::Name(n), Some(Expr { kind: ExprKind::Fn(f), .. })) = (&pat.kind, init) {
+                        fns.push((n.span.start, f));
+                    }
+                }
+                StmtKind::Fn(f) => {
+                    params(f, &mut pats);
+                    if let Some(n) = &f.name {
+                        fns.push((n.span.start, f));
+                    }
+                }
+                _ => {}
+            },
+            Node::Expr(Expr { kind: ExprKind::Fn(f), .. }) => params(f, &mut pats),
+            _ => {}
+        });
+        for (p, ty) in pats {
+            self.bind(p, &ty);
+            let mut names = Vec::new();
+            p.names(&mut names);
+            for n in names {
+                if let Some(i) = self.decl(n.span.start) {
+                    // (a name in a pattern whose type the annotation does not tell is as before)
+                    self.declared[i] = matches!(p.kind, PatKind::Name(_)) || !self.sym[i].is_empty();
+                }
+            }
+        }
+        for (at, f) in fns {
+            let Some(i) = self.decl(at).filter(|i| !written.contains(i)) else { continue };
+            let params = f
+                .params
+                .iter()
+                .map(|p| Param {
+                    name: p.inner().label(),
+                    ty: p.declared().map_or(String::new(), |t| String::from(known_type(&t.text))),
+                    default: None,
+                    rest: false,
+                    optional: p.inner().optional || p.default().is_some(),
+                })
+                .collect();
+            let ret = f.ret.as_ref().map_or(String::new(), |t| String::from(known_type(&t.text)));
+            self.fns.insert(i, Sig { params, ret });
+        }
+    }
+
+    /// (S7) forget the types that no annotation declares
+    pub(crate) fn declared_only(&mut self) {
+        for (i, t) in self.sym.iter_mut().enumerate() {
+            if !self.declared[i] {
+                t.clear();
+            }
+        }
+    }
+
+    /// (S7) the symbol the name at byte start means (a use)
+    pub(crate) fn sym_at(&self, start: u32) -> Option<usize> {
+        self.idx.use_from(start).and_then(|u| u.sym)
     }
 
     fn set(&mut self, sym: Option<usize>, ty: String) {
         if let Some(i) = sym
             && !self.mixed[i]
+            && !self.declared[i]
         {
             self.sym[i] = ty;
         }
@@ -113,6 +234,7 @@ impl Types<'_> {
     /// an assignment of a value of type ty to the symbol: a different one makes it unknown
     fn assigned(&mut self, sym: Option<usize>, ty: &str) {
         if let Some(i) = sym
+            && !self.declared[i]
             && self.sym[i] != ty
         {
             self.mixed[i] = true;
@@ -223,7 +345,9 @@ impl Types<'_> {
                     None => String::new(),
                 };
                 self.pattern_walk(pat);
-                self.bind(pat, &ty);
+                if pat.ty.is_none() {
+                    self.bind(pat, &ty);
+                }
             }
             StmtKind::AssignPat { pat, value } => {
                 self.expr_walk(value);
@@ -305,7 +429,7 @@ impl Types<'_> {
                 {
                     let ty = self.expr(obj);
                     let et = self.api.get_type(api::member_type(&ty)).and_then(|t| t.find_event(ev)).map(|x| x.ty.clone());
-                    if let (Some(et), Some(p)) = (et, f.params.first()) {
+                    if let (Some(et), Some(p)) = (et, f.params.first().filter(|p| p.declared().is_none())) {
                         self.bind(p, &et);
                     }
                 }
@@ -391,6 +515,18 @@ impl Types<'_> {
         same(forms)
     }
 
+    /// (S7) the result of a built-in function, in a script with annotations
+    fn builtin_ret(&self, name: &str) -> String {
+        let t = match name {
+            "len" | "int" => "int",
+            "float" => "float",
+            "str" | "type" => "str",
+            "bytes" => "bytes",
+            _ => "",
+        };
+        String::from(if self.typed && self.api.global(name).is_none() { t } else { "" })
+    }
+
     /// the type of a member (prop or method's result) of type ty
     fn member(&self, ty: &str, name: &str, call: Option<Option<&[ArgTy]>>) -> String {
         let Some(t) = self.api.get_type(api::member_type(ty)) else { return String::new() };
@@ -401,7 +537,7 @@ impl Types<'_> {
     }
 
     /// a op b of these types: numbers as the VM computes them, host types by their operators
-    fn binary(&self, op: BinOp, a: &str, b: &str) -> String {
+    pub(crate) fn binary(&self, op: BinOp, a: &str, b: &str) -> String {
         let num = |t: &str| t == "int" || t == "float";
         let o = match op {
             BinOp::Add => Operator::Add,
@@ -414,7 +550,10 @@ impl Types<'_> {
             BinOp::Gt => Operator::Gt,
             BinOp::Ge => Operator::Ge,
             BinOp::Eq | BinOp::Ne => return String::from("bool"),
-            BinOp::Coalesce => return if a == b { String::from(a) } else { String::new() },
+            BinOp::Coalesce if a == b => return String::from(a),
+            // (S7) a T | nil ?? a T
+            BinOp::Coalesce if self.typed && !a.is_empty() && api::member_type(a) == b => return String::from(b),
+            BinOp::Coalesce => return String::new(),
             BinOp::And | BinOp::Or => return String::new(),
         };
         if num(a) && num(b) {
@@ -442,6 +581,7 @@ impl Types<'_> {
             ExprKind::Map(_) => String::from("map"),
             ExprKind::Fn(_) => String::from("fn"),
             ExprKind::Var(n) => match self.idx.use_from(e.span.start).and_then(|u| u.sym) {
+                Some(i) if self.sym[i].is_empty() && self.fns.contains_key(&i) => String::from("fn"),
                 Some(i) => self.sym[i].clone(),
                 None if self.idx.use_from(e.span.start).is_some() => self.global(n),
                 None => self.idx.resolve(n, e.span.start).map_or_else(|| self.global(n), |i| self.sym[i].clone()),
@@ -458,10 +598,15 @@ impl Types<'_> {
                 }
             }
             ExprKind::Call(f, args) => match &f.kind {
-                ExprKind::Var(n) if self.idx.use_from(f.span.start).and_then(|u| u.sym).is_none() => {
-                    let tys = self.args_of(args);
-                    self.func_ret(n, Some(&tys))
-                }
+                ExprKind::Var(n) => match self.sym_at(f.span.start) {
+                    // (S7) a fn of the script: its declared result
+                    Some(i) => self.fns.get(&i).map_or(String::new(), |s| s.ret.clone()),
+                    None => {
+                        let tys = self.args_of(args);
+                        let ret = self.func_ret(n, Some(&tys));
+                        if ret.is_empty() { self.builtin_ret(n) } else { ret }
+                    }
+                },
                 _ => String::new(),
             },
             ExprKind::Index(obj, _) => String::from(api::list_of(api::member_type(&self.expr(obj))).unwrap_or("")),
@@ -570,8 +715,12 @@ impl Types<'_> {
                 let sym = self.idx.sym_of(&name, at);
                 match (sym, called) {
                     (Some(i), None) => Known::Ty(self.sym[i].clone()),
-                    (Some(_), Some(_)) => return None,
-                    (None, Some(args)) => Known::Ty(self.func_ret(&name, Some(&args))),
+                    // (S7) a fn of the script with a declared result
+                    (Some(i), Some(_)) => Known::Ty(self.fns.get(&i).map(|s| s.ret.clone()).filter(|t| !t.is_empty())?),
+                    (None, Some(args)) => {
+                        let ret = self.func_ret(&name, Some(&args));
+                        Known::Ty(if ret.is_empty() { self.builtin_ret(&name) } else { ret })
+                    }
                     (None, None) if self.api.is_namespace(&name) => Known::Ns(name),
                     (None, None) => Known::Ty(self.global(&name)),
                 }
@@ -727,11 +876,16 @@ pub(crate) fn check_names<'a>(prog: &Program, api: &'a Api, more: &[&'a str]) ->
     crate::check::resolve_strict(prog, &crate::known_names(&names), Some(api))
 }
 
-/// (S3) the description's warnings on a parsed script: diagnostics() over infer()
-pub(crate) fn check_members(prog: &Program, src: &str, api: &Api) -> Vec<Diagnostic> {
+/// (S3) the description's warnings on a parsed script: diagnostics() over infer(), (S7) and those
+/// about its type annotations; syntax: the errors of the parser
+pub(crate) fn check_members(prog: &Program, src: &str, api: &Api, syntax: &[Diagnostic]) -> Vec<Diagnostic> {
     let idx = crate::ls::index_of(prog, src);
     let types = infer(prog, &idx, api);
-    diagnostics(prog, &types, src)
+    let mut out = diagnostics(prog, &types, src);
+    if !prog.types.is_empty() {
+        out.extend(crate::typechk::warnings(prog, src, types, true, syntax));
+    }
+    out
 }
 
 /// see the module comment
