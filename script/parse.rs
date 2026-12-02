@@ -71,15 +71,16 @@ struct Parser<'a> {
     depth: u32,
     /// a let / fn whose name was read when its statement failed (keeps the name declared)
     pending: Option<Box<Stmt>>,
-    /// (S7) the tokens of the type annotations read so far
+    /// (S7) the tokens of the type annotations read so far, the words of the current one
     marks: Vec<TypeMark>,
+    type_words: usize,
 }
 
 /// see the module comment
 pub fn parse_program(name: &str, src: &str) -> (Program, Vec<Diagnostic>) {
     let (all, diags) = lex::lex(src);
     let toks = lex::significant(&all, src);
-    let mut p = Parser { src, toks, pos: 0, diags, nl_sig: true, stmt_col: 1, stmt_start: 0, open: Vec::new(), depth: 0, pending: None, marks: Vec::new() };
+    let mut p = Parser { src, toks, pos: 0, diags, nl_sig: true, stmt_col: 1, stmt_start: 0, open: Vec::new(), depth: 0, pending: None, marks: Vec::new(), type_words: 0 };
     let body = p.stmt_list(true);
     let types = p.marks;
     // (S7) a | outside a type is an unexpected character (before the parser's errors, as the
@@ -543,6 +544,7 @@ impl<'a> Parser<'a> {
             return self.fail(t!("Einen Typ für eine Map mit ihren Feldern gibt es nicht – schreibe map"));
         }
         let mut t = TypeExpr { span: Span { end: first.start, ..span(first) }, text: String::new(), names: Vec::new() };
+        self.type_words = 0;
         self.union(&mut t, 0)?;
         Ok(if t.names.is_empty() { None } else { Some(Box::new(t)) })
     }
@@ -565,7 +567,8 @@ impl<'a> Parser<'a> {
                 self.error_here(t!("Hier fehlt ein Typ, z. B. int, str oder list<int>"));
                 return if soft { Ok(()) } else { Err(Fail) };
             }
-            if t.names.len() >= MAX_TYPE_WORDS {
+            self.type_words += 1;
+            if self.type_words > MAX_TYPE_WORDS {
                 return self.fail(tf!("Der Typ ist zu lang (höchstens {} Namen)", MAX_TYPE_WORDS));
             }
             self.mark(MarkKind::Word);

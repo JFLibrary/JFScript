@@ -163,7 +163,9 @@ impl Host for MyHost {
   collector, the debugger, fuel per stretch) and `scripttest --only scriptsyn` (the syntax pass:
   parsing and recovery, scopes, semantics, errors, named arguments to script functions, the
   host and the library, slices, the debugger, the language services, the formatter, the
-  int-division warning); `program.disasm()` prints the bytecode.
+  int-division warning); (S7) `scripttest --only scripttype` (type annotations: the forms, the
+  run-time identity, each warning and what gets none, the services, the formatter);
+  `program.disasm()` prints the bytecode.
 
 **The standard library** ([`stdlib.rs`](../script/stdlib.rs) and its neighbours) is part of
 every VM, whatever the host. Methods take the value first, so `s.split(",")` and
@@ -527,6 +529,115 @@ signature help and infer types through destructuring (`let {x} = v` of a `vec` i
 and comprehensions (`[box(i) for ..]` is a `list<mesh>`); the formatter lays out every form and
 keeps the comments; the debugger shows destructured names as locals.
 
+## Type annotations
+
+(S7, G3 b of [RICHTUNG.md](RICHTUNG.md)) A script may say which types it means, in TypeScript's
+form. The language stays dynamic: annotations have **no effect at run time**. `check`, `compile_api`
+and the language services read them, the compiler does not.
+
+```js
+let x: int = 5
+let names: list<str> = []
+fn area(r: float, h?: float, scale: float = 1): float { return r * (h ?? r) * scale }
+let f = fn(a: int): str { return str(a) }
+fn norm({x, y}: vec): float { return math.hypot(x, y) }   // vec: a type of the host
+let [a, b]: list<int> = pair
+let found: str | nil = nil
+```
+
+**The grammar** ([`parse.rs`](../script/parse.rs)):
+
+```text
+let PATTERN [: TYPE] [= e]          fn [name](PARAM, ..) [: TYPE] { .. }
+PARAM = PATTERN [: TYPE] [= e]  |  name? [: TYPE]
+TYPE  = ALT { | ALT }               ALT = word  |  list<TYPE>  |  promise<TYPE>
+```
+
+* The type words are those of `script::Api` ([HOST.md](HOST.md#descriptions)): `int float number str
+  bool bytes list map fn nil any promise`, `list<T>`, `promise<T>`, unions, and the names of the
+  host's types. There are no type aliases, no types for a map's fields, no function types with
+  parameters and no generics of a script; the messages say what to write instead (`map`, `fn`,
+  `list<int>` for `int[]`, `int | nil` for `int?`).
+* An annotation stands after a name or a whole pattern in `let` and in parameters, before the `=` of
+  the value; a result's after the `)`. Inside a map pattern the `:` renames as before (`{a: b}`;
+  `{x: float}` binds the name `float`), so a pattern has no types in it; `for` and `catch`
+  variables have none (the list gives a loop variable its type), and in a call `name:` is a named
+  argument.
+* `name?` marks a parameter that a call may leave out; in the function it is `T | nil`. `name?`
+  alone works too. Decisions, as in TypeScript: `?` together with a default is an error (the
+  default says it already), so is `?` after a pattern (a pattern of `nil` throws; it takes a
+  default) and in `let` (`let x: int | nil`).
+* The `:` and the `|` may start a line (no statement begins with them); the type may stand on the
+  next line when that is indented more than the statement. `list<list<int>>` and `let x:
+  list<int>= []` work: the lexer has no `>>`, and the parser takes `>=` after a type as `>` and `=`.
+  `c ? fn(a): int { 1 } : b` is a conditional with a fn literal whose result is an `int`.
+* Types nest 8 deep at most (each `<` also counts as a level of `MAX_DEPTH`) and have at most 32
+  words: every pass over a type is bounded.
+* A syntax error in an annotation is an error like any other. A type that is missing or half typed
+  is reported and left out, and the rest of the statement and the script parses on.
+
+**What it means.** Everything about types but their syntax is a warning, never an error.
+
+* **At run time: nothing.** The tree keeps annotations beside the patterns and functions, not as
+  nodes, so the bytecode, the line table, the fuel, the output, the positions of errors and the
+  traces are those of the same source with its annotations blanked out (`scripttest --only
+  scripttype` compares them). `let x: int = "a"` runs, and so does a call that leaves out `r`.
+  `fn half(x: float): float { return x / 2 }` gives `half(5)` as `2`: 5 stays an int.
+* **An annotation is the declaration.** The inference takes it instead of guessing, also after
+  assignments that would have made the type unknown before: `p.` completes inside `fn f(p: mesh)`,
+  and a member `mesh` does not have is warned about. The names of an annotated pattern get what the
+  type tells (`{x, y}: vec`: the properties' types; `[a, b]: list<int>`: ints). `any` is "not known".
+* **Warnings** ([`typechk.rs`](../script/typechk.rs)), each where both types are known and no value
+  can have both:
+
+| Where | Example | Message |
+|---|---|---|
+| the value of a `let`, a default | `let x: int = "a"` | `x muss int sein, nicht str` |
+| a later assignment, also `+=`, `[a, b] = [1, "x"]` | `x = 1.5` | `x muss int sein, nicht float` |
+| an argument, by position or by name, of a `fn` of the file that nothing assigns to | `area("3")` | `area: r muss float sein, nicht str` |
+| a left-out argument: no `?`, no default, a type without `nil` | `area()` | `area: der Parameter r fehlt` |
+| `return e`, and `return` alone, which is `nil` | `return "a"` | `f soll int zurückgeben, nicht str` |
+| no `return e` at all in a function whose result excludes `nil` | `fn f(): int { }` | `f soll int zurückgeben, hat aber kein return mit einem Wert` |
+| a type name nobody knows, with the host's description | `let m: mehs` | `Unbekannter Typ mehs – meinst du mesh?` |
+
+* **Certain** means: where a type is not known, nothing is said. Known are literals, operators,
+  declared names and results, names whose every assignment in the file has one type, and what the
+  host's description tells. Types fit as in `api::fits` (an int fits `float` and `number`, a `list`
+  every `list<T>`), with these decisions on the side of silence:
+  * a value whose type is a union is warned about only when none of its types fits, so
+    `let s: shape = doc.find("a")` (`shape | nil`) is fine; there is no narrowing (`if s != nil`)
+    that would make the other reading useful. `number` counts as `int | float`.
+  * of `c ? a : b` each branch is looked at alone, of `a ?? b` the `b` and what `a` is besides
+    `nil`, of a list literal for a `list<T>` each item (`xs[1] muss int sein, nicht str`), of
+    `[e for ..]` the `e`.
+  * `nil` fits a parameter with `?` or a default (the default applies).
+  * `let x: int` without a value gets no warning: it is assigned later, as in TypeScript.
+  * A function with some `return e` gets none for falling off its end: whether it does can depend on
+    values (`if a < 0 { .. } else if a >= 0 { .. }`). One without any gets none either when it
+    throws somewhere or has a `while true`.
+  * A type name that is neither the language's nor described may be a host type nobody described:
+    without the description it is no warning, and it never clashes with anything.
+  * With syntax errors in the file only declared types count (a statement that did not parse may be
+    an assignment), and the lines of an error get no warning.
+  * The int-division warning ignores annotations: a parameter `n: int` is no proof that it is one at
+    run time.
+* Calls of an imported module's functions are not checked against their types (the import is a
+  value of the run); the services show them.
+
+**Tools.** `tokens` marks type words as `TokKind::Type` (class `TokClass::Type`), also `nil` and
+`fn`, and the `|` between them as an operator; completion offers the types after the `:`, `<` and `|`
+of an annotation (the host's first) and the members of annotated names, of results and of what
+comes out of them -- with the description, and without one for `str`, `list`, `map` and `bytes`;
+hover and signature help show declarations as written (`fn area(r: float, h?: float, scale: float =
+1): float`, `h?: float`, an imported module's too) and tell what a type word is. Type words are no
+variables: definition, references, rename, the outline's names and folding ignore them. The
+formatter writes `name: T`, `name?: T = v`, `): T {`, `list<T>`, `A | B`. In a script with at least
+one annotation the services and checks also know the results of `len`, `int`, `float`, `str`, `type`
+and `bytes`, what `a ?? b` takes away, and -- without a description -- the types of all names; a
+script without any is treated exactly as before.
+
+## The runner, the services, modules, the debugger
+
 **The runner `jfs`** ([`apps/jfs`](../jfs/README.md)) runs scripts on the command line:
 
 ```sh
@@ -594,6 +705,9 @@ let tidy = script::fmt::format(src)?;                    // or the syntax errors
   `fn`s in the whole block, a `let` from the next statement on, parameters around the body, `for`
   and `catch` variables around their block; an inner declaration shadows. `Index::at(pos)` is
   the symbol of a name, `Index::resolve(name, pos)` the one a name would mean there.
+* (S7) `Symbol` has the declared type (`declared`), `optional` for `name?` and a fn's result
+  (`ret`); `params` are the labels with their types. The types themselves: [Type
+  annotations](#type-annotations).
 * Doc comments are the `///` lines right above a `fn` or `let`. Hover shows the signature
   (`fn greet(name)`, `let f = fn(a, b)`, `let m = import("x.jfs")`), the kind ("Parameter von
   greet", "lokale Variable in handle") and the doc; for the library and the host their

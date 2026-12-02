@@ -117,6 +117,12 @@
 //                                control) probes the thread's FPU (flush to zero, rounding),
 //                                num when it fails; Vm::set_hardware_float(false)
 //                                keeps a VM on num; fpu::corpus is the proof (docs/FLOAT.md)
+//   (S7) type annotations        let x: int = 5, fn f(a: T, b?: T, c: T = e): T { }, let [a, b]:
+//                                list<int> = .. (docs/LANGUAGE.md "Type annotations"): no effect
+//                                at run time (the same bytecode); their syntax errors are errors,
+//                                the rest are warnings of check, compile_api and ls::check
+//                                (typechk.rs) where a value certainly does not fit; the language
+//                                services take them as the declaration (lsapi.rs)
 //
 // Files: Diagnostic::file, Error::file and TraceLine::file name the file of a position (the
 // name given to parse / compile_named / compile_with, or a module's path).
@@ -126,7 +132,8 @@
 // while c { }, for x in list { }, for k, v in map { }, for i in 0..n { }, break, continue,
 // return [e], try { } catch e { }, throw e, assignments = += -= *= /= %= to names, fields
 // (m.k) and indexes (a[i]), expression statements; (S3) patterns after let, in parameters
-// (with defaults) and after for, [a, b] = v.  Expressions: literals (1_000, 0xFF,
+// (with defaults) and after for, [a, b] = v; (S7) `: T` after a let's or a parameter's name or
+// pattern and after a fn's ).  Expressions: literals (1_000, 0xFF,
 // 0b101, 1.5e3, "text" with \n \t \r \0 \" \\ \$ \u{..} and ${expr}, true, false, nil),
 // [a, b], {k: v, "s": v, 1: v, [e]: v, (S3) a}, fn(a) { }, calls (S3 with named arguments),
 // .field, [index], methods s.split(","), unary - ! and (S3) await, (S3) [e for x in xs if c],

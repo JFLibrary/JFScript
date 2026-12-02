@@ -282,6 +282,7 @@ fn depth(t: &mut T) {
     t.check("32 names", script::parse("", &long(32)).is_ok());
     t.eq("33 names", text(&script::parse_partial("", &long(33)).1), strs(&["1:136: Fehler: Der Typ ist zu lang (höchstens 32 Namen)"]));
     t.check("100000 names", script::check(&long(100_000)).len() == 1);
+    t.check("32 names in all", !script::parse_partial("", "let x: list<a|a|a|a|a|a|a|a|list<a|a|a|a|a|a|a|a|a|a|a>> | list<a|a|a|a|a|a|a|a|a|a|a> = 1").1.is_empty());
     // inside the deepest nesting of blocks
     let deep = format!("{}let x: list<list<list<list<int>>>> = [[[[1]]]]{}", "{".repeat(60), "}".repeat(60));
     t.eq("in deep blocks", warns(&deep), Vec::new());
@@ -440,6 +441,9 @@ fn identity_of_scripts(t: &mut T) {
             continue;
         };
         marks += p.types.len();
+        // tokens() finds every type word (its look at the tokens is no parser)
+        let words = p.types.iter().filter(|m| m.kind == MarkKind::Word).count();
+        t.eq(&format!("type words of {}", name), script::tokens(&a).iter().filter(|x| x.2 == TokKind::Type).count(), words);
         t.eq(&format!("identity of {}", name), same(&a, run), String::new());
         // .. and what is left without them is the script itself
         t.check(&format!("blanked {}", name), script::parse("", &blank(&a)).map(|p| p.sexpr()).ok() == script::parse("", src).map(|p| p.sexpr()).ok());
@@ -555,6 +559,7 @@ fn quiet(t: &mut T) {
         // any callback
         "fn each(l: list, f: fn) { for x in l { f(x) } }\neach([1], fn(x: str) { print(x) })\neach([], print)",
         "fn f(): fn { return f }\nlet g: fn = f\nlet h: fn = print",
+        "let f: any = fn() {}\nlet x: int = f",
         "fn f(): float { return 1 }\nfn g(): list<float> { return [1, 2.5] }",
         "let x: float = 1\nx += 1\nx = x * 2 - 1",
         "let s: str = \"a\" + \"b\"\nlet b: bool = 1 < 2\nlet c: bool = !s",

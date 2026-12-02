@@ -382,6 +382,12 @@ let prog = script::compile_with("model.jfs", src, &api.names())?;   // its names
   (`await` gives a T), (S3) a union of those,
   `number | vec`, also in properties, values and results (`find(name: str): shape | nil`; `T |
   nil` has T's members in the editor, another union none). Anything else is shown as written.
+* (S7) Scripts write the same types in their annotations ([LANGUAGE.md](LANGUAGE.md#type-annotations)):
+  the names of the described types are the type words a script may use beside the language's own.
+  With the description an unknown one is a warning ("Unbekannter Typ mehs – meinst du mesh?"), and
+  a described function's result or property is checked against the annotated name it goes to
+  (`let s: str = cube(1)`); `HostItem` lists describe no types. A type's name should be a name
+  (letters, digits, `_`), or a script cannot write it.
 * Parameters: `name: T`, `name: T = default`, (S3) `name?: T` (optional without a default),
   `...rest: T`; a parameter without a type is any; a function without `: R` returns nothing
   known. A parameter with `?` or a default may be left out, a rest parameter takes any number.
@@ -513,7 +519,8 @@ for w in vm.take_warnings() { report(w) }               // a module's with its p
 
 * The warnings are those of `ls::check(src, &api)` (with the file): members a known host type
   does not have, removed names, a division of two ints, a top-level `let` read before it ran,
-  with `check_calls` the number of arguments. Unknown names are errors, as with `compile_with`.
+  with `check_calls` the number of arguments, (S7) values that do not fit their type annotations
+  and unknown type names. Unknown names are errors, as with `compile_with`.
 * A module imported by such a program, and a script of `vm.add_script`, is compiled with the
   same description; its warnings join the VM's own (`Cx::warn`'s) in the order they came, as
   `Warning { file, line, col, msg }` with the module's path, at most `MAX_WARNINGS` between two
@@ -545,7 +552,7 @@ when `load(path: str): mesh` and `load(id: int): vec`, `load(x)` of an unknown `
 
 `complete`, `hover`, `signature` and `definition` take a `&CompleteCx` as before or a `&Context`
 (or `&api`). The type of the code before a dot comes from the description and the script, simply
-and honestly (no type annotations in scripts yet, G3 b is later):
+and honestly:
 
 * a host value (`doc`), a host function's result (`cube(1)`), a property (`doc.page`), a method's
   result (`m.bevel(1)`), a chain of them (`doc.page.shapes[0].`, also while the line does not
@@ -553,15 +560,17 @@ and honestly (no type annotations in scripts yet, G3 b is later):
 * a `let` whose every assignment in the file has the same type, a `for` variable over a
   `list<T>`, the parameter of a function given to `obj.on("click", fn(e) { .. })` (the event's
   type)
-* anything else -- parameters, a variable assigned different types, a value of another file --
-  is not known, and the services say what they said before.
+* (S7) a name, a parameter or a pattern with an annotation (`fn f(p: mesh)`, `let {x, y}: vec =
+  ..`), whatever is assigned to it, and the result of a fn of the script that declares one
+* anything else -- parameters without a type, a variable assigned different types, a value of
+  another file -- is not known, and the services say what they said before.
 
 `ls::check` warns about a property or method the known type does not have (with the closest
 name: "mesh hat keine Eigenschaft facs – meinst du faces?"), a read-only property assigned, a
 method read as a property and the other way round, an event the type does not have, a member of
 a host namespace that is not there, (S3) a removed name with what to take instead, with
-`check_calls` a call whose number of arguments fits no form; unknown names are errors, as
-`compile_with` makes them.
+`check_calls` a call whose number of arguments fits no form; (S7) what does not fit a type
+annotation; unknown names are errors, as `compile_with` makes them.
 
 (S3) "meinst du x?" names only a candidate that is really close (`check.rs`): inserted, deleted,
 changed characters and two swapped neighbours count one each, a difference in case nothing; at

@@ -581,7 +581,7 @@ impl Types<'_> {
             ExprKind::Map(_) => String::from("map"),
             ExprKind::Fn(_) => String::from("fn"),
             ExprKind::Var(n) => match self.idx.use_from(e.span.start).and_then(|u| u.sym) {
-                Some(i) if self.sym[i].is_empty() && self.fns.contains_key(&i) => String::from("fn"),
+                Some(i) if self.sym[i].is_empty() && !self.declared[i] && self.fns.contains_key(&i) => String::from("fn"),
                 Some(i) => self.sym[i].clone(),
                 None if self.idx.use_from(e.span.start).is_some() => self.global(n),
                 None => self.idx.resolve(n, e.span.start).map_or_else(|| self.global(n), |i| self.sym[i].clone()),

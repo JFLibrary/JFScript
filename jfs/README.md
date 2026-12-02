@@ -19,7 +19,7 @@ cargo jflib test -p jfs                       # the example cases (Linux from Wi
 
 | Option | Meaning |
 |---|---|
-| `--check` | only the diagnostics, on stdout: `FILE:LINE:COL: Fehler: …` and the warnings (also a division of two ints, which truncates); exit code 1 when one is an error |
+| `--check` | only the diagnostics, on stdout: `FILE:LINE:COL: Fehler: …` and the warnings (also a division of two ints, which truncates, and a value that does not fit its [type annotation](../docs/LANGUAGE.md#type-annotations)); exit code 1 when one is an error |
 | `--test` | every argument is a file of tests: their functions `test_*` run, each in a fresh VM (below) |
 | `--debug` | the script in the console debugger, its commands on standard input (below) |
 | `--virtual-time` | a virtual clock: timers run without waiting, `now()` starts at 0 and stands still while code runs |
@@ -195,7 +195,8 @@ per run, privacy, errors in modules, cycles, compile errors), `--test` (`unittes
 passing and failing tests, timers, no tests), `--debug` (`debug.test`: breakpoints in the
 script and in a module, the calls, locals, expressions, the step commands, quit, an error) and
 await (`await.test`: `timer.sleep`, callbacks and timers while code waits, errors after a wait
-and in a callback of `list.map`, `--check`, a test that waits, `next` across an await).
+and in a callback of `list.map`, `--check`, a test that waits, `next` across an await) and type annotations (`types.test`: the run
+ignores them, `--check` warns).
 
 ## Files
 
