@@ -181,6 +181,8 @@ impl Narrow {
             Node::Expr(Expr { kind: ExprKind::Fn(f), .. }) => fns.push((f.span.start, f.span.end, None)),
             _ => {}
         });
+        // (visit comes to the expression in front of a comprehension last)
+        writes.values_mut().for_each(|w| w.sort_unstable());
         let mut c = Conds { idx, api, loops: Nest::new(loops), n: Narrow { ranges: BTreeMap::new(), fns: Nest::new(fns), writes } };
         c.stmts(&prog.body, u32::MAX);
         visit(&prog.body, &mut |n| c.node(n));
