@@ -1015,6 +1015,9 @@ fn run_through(t: &mut T) {
         "let xs = list.range(2)\nxs.sort()[0] = \"a\"\nwant_str(xs[0])",
         "let xs = list.range(2)\nlet ys = xs.sort()\nys.push(\"a\")\nwant_str(xs[2])",
         "let xs = list.range(2)\nfn change() { xs.insert(0, \"a\") }\nchange()\nwant_str(xs[0])",
+        // an item that is not there, its default
+        "let [a, b] = \"x\".split(\",\")\nwant_str(a)\nwant_nil(b)",
+        "let [a, b = 5] = \"x\".split(\",\")\nwant_int(b)\nfor [c, d = 5] in [l for l in [[1]]] { want_int(d) }",
         // a map's own fn comes before the method of that name
         "let m: map = {keys: fn() { return 5 }, len: fn() { return \"a\" }}\nwant_int(m.keys())\nwant_str(m.len())",
         // an int stays an int
@@ -1072,6 +1075,10 @@ fn conditions_in_the_services(t: &mut T) {
     let src = "fn f(x: int | str) {\n  if type(x) == \"int\" { put(x, 1) } else { put(x, 1) }\n}";
     let form = |k: usize| ls::signature(src, at(src, "x, 1", k, 3), &api).map(|s| s.form);
     t.eq("forms after a condition", (form(0), form(1)), (Some(1), Some(0)));
+    // a number or an int | nil may go to either form at run time: the result is not known
+    let quiet = "fn g(x: int | nil, y: number) {\n  let a: bool = put(x, 1)\n  let b: bool = put(math.abs(y), 1)\n  let c: bool = put(\"a\".find(\"a\"), 1)\n}";
+    let two = Api::new("m").func("put(n: int, h: float): int", "").func("put(n: number | nil, h: float): str", "");
+    t.eq("forms of a union", text(&ls::check(quiet, &two)), Vec::new());
     t.eq("the form's result", text(&ls::check(&src.replace("put(x, 1) }", "let r: bool = put(x, 1) }"), &api)), strs(&["2:39: Warnung: r muss bool sein, nicht int", "2:72: Warnung: r muss bool sein, nicht str"]));
 }
 
@@ -1311,7 +1318,7 @@ fn results_in_the_services(t: &mut T) {
         ("fn f(l: list<int>) { for x in l.filter(print) { let s: str = x }\n  let t: str = l.sort()[0]\n  let u: str = list.pop(l)\n  let v: str = list.pop(l: l) }", &["1:62: s muss str sein, nicht int", "2:16: t muss str sein, nicht int", "3:16: u muss str sein, nicht int | nil", "4:16: v muss str sein, nicht int | nil"]),
         // a variable that keeps its list to itself
         ("let parts = \"a,b\".split(\",\")\nprint(parts, parts.len())\nfor p in parts { let n: int = p }\nlet m: int = parts[0]", &["3:31: n muss int sein, nicht str", "4:14: m muss int sein, nicht str"]),
-        ("let l = list.range(3)\nlet s: str = l[0]\nif l != nil && len(l) > 2 { let [a, b] = l\n  let t: str = a }", &["2:14: s muss str sein, nicht int", "4:16: t muss str sein, nicht int"]),
+        ("let l = list.range(3)\nlet s: str = l[0]\nif l != nil && len(l) > 2 { let [a, b] = l\n  let t: str = a }", &["2:14: s muss str sein, nicht int", "4:16: t muss str sein, nicht int | nil"]),
         ("let x: int = print(1)\nlet y: int = [1].push(2)", &["1:14: x muss int sein, nicht nil", "2:14: y muss int sein, nicht nil"]),
     ];
     for (src, want) in cases {

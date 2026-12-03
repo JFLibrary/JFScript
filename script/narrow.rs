@@ -43,11 +43,11 @@
 // type(x) == "str": str).  When nothing can pass, the branch never runs or an annotation is wrong:
 // not known, so nothing is warned about.
 //
-// Bounds: the facts are as many as the conditions (a chain of && or || counts at most MAX_DEPTH
-// times), and a name looks at no more than LOOK of the ranges before it (one further away is
-// forgotten: less is known, never something wrong).
+// Bounds: each condition about a variable gives at most four ranges (a chain of && or || one for all
+// that is right of it), and a name looks at no more than LOOK of the ranges before it (one further
+// away is forgotten: less is known, never something wrong).
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -183,7 +183,11 @@ impl Narrow {
         });
         // (visit comes to the expression in front of a comprehension last)
         writes.values_mut().for_each(|w| w.sort_unstable());
-        let mut c = Conds { idx, api, loops: Nest::new(loops), n: Narrow { ranges: BTreeMap::new(), fns: Nest::new(fns), writes } };
+        let fns = Nest::new(fns);
+        // what another function than its own assigns
+        let home = |i: usize| if idx.symbols[i].kind == SymKind::Global { TOP } else { fns.func(idx.symbols[i].span.start) };
+        let shared = writes.iter().filter(|(i, w)| w.iter().any(|w| fns.func(w.0) != home(**i))).map(|(i, _)| *i).collect();
+        let mut c = Conds { idx, api, loops: Nest::new(loops), shared, inner: Vec::new(), n: Narrow { ranges: BTreeMap::new(), fns, writes } };
         c.stmts(&prog.body, u32::MAX);
         visit(&prog.body, &mut |n| c.node(n));
         let mut n = c.n;
@@ -261,10 +265,39 @@ struct Conds<'a> {
     idx: &'a Index,
     api: &'a Api,
     loops: Nest,
+    /// the variables that another function than their own assigns
+    shared: BTreeSet<usize>,
+    /// the links of the chain of && or || that was looked at last (visit comes to them after it)
+    inner: Vec<*const Expr>,
     n: Narrow,
 }
 
 impl Conds<'_> {
+    /// a && b && c: a holds in b and c, b in c; of a || b || c each failed in those after it
+    fn chain(&mut self, e: &Expr, op: BinOp) {
+        self.inner.clear();
+        let mut x = e;
+        let mut after = e.span.start;
+        while let ExprKind::Binary(o, a, b) = &x.kind
+            && *o == op
+        {
+            // (what is right of it, to the chain's end)
+            if x as *const Expr != e as *const Expr {
+                self.inner.push(x);
+                self.sides(b, after, e.span.end, op);
+            }
+            after = b.span.start;
+            x = a;
+        }
+        self.sides(x, after, e.span.end, op);
+    }
+
+    /// a link of a chain: what runs after it, bytes a..z
+    fn sides(&mut self, c: &Expr, a: u32, z: u32, op: BinOp) {
+        let r = [(a, z)];
+        if op == BinOp::And { self.cond(c, &r, &[]) } else { self.cond(c, &[], &r) }
+    }
+
     /// the conditions of a statement or expression, the statements of its blocks
     fn node(&mut self, n: Node) {
         let at = |s: Span| (s.start, s.end);
@@ -296,8 +329,7 @@ impl Conds<'_> {
             Node::Expr(e) => match &e.kind {
                 ExprKind::Fn(f) => self.stmts(&f.body.stmts, f.body.span.end),
                 ExprKind::Cond(c, a, b) => self.cond(c, &[at(a.span)], &[at(b.span)]),
-                ExprKind::Binary(BinOp::And, a, b) => self.cond(a, &[at(b.span)], &[]),
-                ExprKind::Binary(BinOp::Or, a, b) => self.cond(a, &[], &[at(b.span)]),
+                ExprKind::Binary(op @ (BinOp::And | BinOp::Or), _, _) if !self.inner.contains(&(e as *const Expr)) => self.chain(e, *op),
                 ExprKind::Comp(x, clauses) => {
                     // (the expression in front of them, then the clauses up to the end)
                     for c in clauses {
@@ -402,11 +434,10 @@ impl Conds<'_> {
             return;
         }
         let writes = self.n.writes.get(&i).map_or(&[][..], |w| &w[..]);
-        if !writes.is_empty() {
-            let home = if s.kind == SymKind::Global { TOP } else { self.n.fns.func(s.span.start) };
-            if func != home || writes.iter().any(|w| self.n.fns.func(w.0) != home) {
-                return;
-            }
+        if let Some(w) = writes.first()
+            && (self.shared.contains(&i) || func != self.n.fns.func(w.0))
+        {
+            return;
         }
         let first = |a: u32| writes.get(writes.partition_point(|w| w.0 < a));
         if over.is_some_and(|o| first(o.start).is_some_and(|w| w.0 < o.end)) {

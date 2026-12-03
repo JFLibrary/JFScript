@@ -372,11 +372,21 @@ impl Types<'_> {
                 let sym = self.decl(n.span.start);
                 self.set(sym, String::from(ty));
             }
+            // (S7b) certain: the default when it is nil, so of one type only when both are
+            PatKind::Default(x, e) if self.kept.is_some() => {
+                let t: Vec<&str> = api::alternatives(ty).into_iter().filter(|t| *t != "nil").collect();
+                let t = t.join(" | ");
+                let same = !t.is_empty() && self.expr(e) == t;
+                self.bind(x, if same { &t } else { "" });
+            }
             PatKind::Default(x, _) => self.bind(x, ty),
             PatKind::List(items, rest) => {
                 let item = api::list_of(api::member_type(ty)).unwrap_or("");
+                // (S7b) certain: an item that is not there is nil
+                let open = self.kept.is_some() && !item.is_empty() && !api::alternatives(item).contains(&"nil");
+                let got = if open { format!("{} | nil", item) } else { String::from(item) };
                 for x in items {
-                    self.bind(x, item);
+                    self.bind(x, &got);
                 }
                 if let Some(r) = rest {
                     let l = if item.is_empty() { String::from("list") } else { format!("list<{}>", item) };
@@ -594,7 +604,10 @@ impl Types<'_> {
             _ => String::new(),
         };
         if let Some(tys) = args {
-            let a: Vec<Arg> = tys.iter().map(|(n, t)| Arg { name: n.as_deref(), ty: t }).collect();
+            // (S7b) an int | nil or a number goes to the form of what it is at run time: in a script
+            // with annotations it counts as not known
+            let one = |t: &str| t != "number" && api::alternatives(t).len() == 1;
+            let a: Vec<Arg> = tys.iter().map(|(n, t)| Arg { name: n.as_deref(), ty: if !self.typed || one(t) { t } else { "" } }).collect();
             let fit: Vec<&Sig> = forms.iter().copied().filter(|s| s.bind(&a).is_ok()).collect();
             if !fit.is_empty() {
                 return same(&fit);
