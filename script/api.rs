@@ -664,7 +664,8 @@ pub(crate) fn member_type(ty: &str) -> &str {
 /// a value of type `got` fits a parameter or operand of type `want`: the same type, any or ""
 /// on either side (not known), int for float or number, float for number, a list for a list<T>
 /// and the other way round, (S3) a union of `want` when it fits one of its types, a union as
-/// `got` when each of its types fits
+/// `got` when each of its types fits, (S7b) a promise for a promise<T> (what type(x) gives for
+/// every promise: the value is not there yet, so its type cannot be asked for)
 pub fn fits(got: &str, want: &str) -> bool {
     let (got, want) = (got.trim(), want.trim());
     if got == want || want.is_empty() || want == "any" || got.is_empty() || got == "any" {
@@ -683,6 +684,7 @@ pub fn fits(got: &str, want: &str) -> bool {
     }
     match (got, want) {
         ("int", "float") | ("int" | "float", "number") => true,
+        ("promise", w) if promise_of(w).is_some() => true,
         _ => match (list_of(got), list_of(want)) {
             (Some(g), Some(w)) => fits(g, w),
             (Some(_), None) => want == "list",

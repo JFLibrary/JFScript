@@ -1244,6 +1244,12 @@ fn forms(t: &mut T) {
         ("any", "vec", true),
         ("nil", "vec", false),
         ("nil", "vec | nil", true),
+        // (S7b) type(x) of a promise says no more than promise
+        ("promise", "promise<vec>", true),
+        ("promise", "promise<vec> | nil", true),
+        ("promise<int>", "promise<str>", false),
+        ("vec", "promise<vec>", false),
+        ("promise", "vec", false),
     ];
     for (got, want, yes) in cases {
         t.eq(&format!("fits({}, {})", got, want), api::fits(got, want), yes);
