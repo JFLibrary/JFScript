@@ -4,7 +4,7 @@
 // known only where the description says it, never guessed; where it is not known, the services
 // say what they said before S2.
 //
-//   infer(&prog, &idx, api) -> Types   the type of each symbol of the Index: a let's initializer
+//   infer(&prog, &idx, &ask) -> Types   the type of each symbol of the Index: a let's initializer
 //                    (when every assignment to it in the file has the same type), a for
 //                    variable over a list<T> (T), the parameter of a function given to
 //                    obj.on("event", fn(e) { .. }) (the event's type); parameters, catch
@@ -38,6 +38,17 @@
 // int, float, str, type and bytes, `a ?? b` of a T | nil and a T, and a fn's name as a fn; so a
 // script without them gets what it got before.  Without a description the services take an empty
 // one for such a script (ls.rs).  typechk.rs warns with these types.
+//
+// (S7b) More in a script with annotations, and nothing in one without:
+//   * what conditions tell (narrow.rs): a name has the type it has where it is read (Types::at);
+//     Types::sym stays the one it has everywhere, what an assignment is checked against
+//   * the results of the built-ins and of the library's functions and methods, its constants
+//     (lsdoc.rs: s.split(",") is a list<str>, math.pi a float)
+//   * the declared results and values of imported modules (lsmod.rs) with Ask::load
+//   * Ask::certain, for typechk.rs: what the services may show but a value need not have at run
+//     time is left out.  The items of a list in a variable without an annotation count only when
+//     no use of it can change them (kept.rs; of a list in a list never), and a method of a map is
+//     not known (a fn under that key comes first).  An annotation is the declaration either way
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
@@ -47,8 +58,12 @@ use alloc::vec::Vec;
 
 use crate::api::{self, Api, Arg, GlobalKind, Param, Sig};
 use crate::ast::*;
+use crate::kept::Kept;
 use crate::lex::{Tok, TokKind};
-use crate::ls::Index;
+use crate::ls::{Index, Loader};
+use crate::lsdoc::{self, Doc};
+use crate::lsmod::Module;
+use crate::narrow::Narrow;
 use crate::vm::Operator;
 use crate::Diagnostic;
 
@@ -92,20 +107,67 @@ pub(crate) struct Types<'a> {
     pub fns: BTreeMap<usize, Sig>,
     /// (S7) the script has annotations (see the module comment)
     typed: bool,
+    /// (S7b) what conditions tell
+    narrow: Narrow,
+    /// (S7b) the imported modules whose names are known, by their variables
+    pub mods: BTreeMap<usize, Module>,
+    /// (S7b) Ask::certain: which variables keep their lists to themselves
+    kept: Option<Vec<bool>>,
     /// the symbols by the byte of their name, to find them
     starts: Vec<(u32, usize)>,
     idx: &'a Index,
 }
 
-/// see the module comment
-pub(crate) fn infer<'a>(prog: &Program, idx: &'a Index, api: &'a Api) -> Types<'a> {
+/// (S7b) what infer() is asked; all but api is only for a script with annotations
+#[derive(Clone, Copy)]
+pub(crate) struct Ask<'a> {
+    pub api: &'a Api,
+    /// the reader of imported files
+    pub load: Option<Loader<'a>>,
+    /// only what a value certainly has (see the module comment)
+    pub certain: bool,
+    /// what conditions and other files tell (not for warnings about a script with syntax errors: a
+    /// statement that did not parse may be an assignment)
+    pub flow: bool,
+}
+
+/// (S7b) the types that annotations declare, and no others
+pub(crate) fn declared<'a>(prog: &Program, idx: &'a Index, api: &'a Api) -> Types<'a> {
     let n = idx.symbols.len();
     let mut starts: Vec<(u32, usize)> = idx.symbols.iter().enumerate().map(|(i, s)| (s.span.start, i)).collect();
     starts.sort_unstable();
     let typed = !prog.types.is_empty();
-    let mut t = Types { api, sym: vec![String::new(); n], mixed: vec![false; n], declared: vec![false; n], fns: BTreeMap::new(), typed, starts, idx };
+    let mut t = Types {
+        api,
+        sym: vec![String::new(); n],
+        mixed: vec![false; n],
+        declared: vec![false; n],
+        fns: BTreeMap::new(),
+        typed,
+        narrow: Narrow::default(),
+        mods: BTreeMap::new(),
+        kept: None,
+        starts,
+        idx,
+    };
     if typed {
         t.declare(prog);
+    }
+    t
+}
+
+/// see the module comment
+pub(crate) fn infer<'a>(prog: &Program, idx: &'a Index, ask: &Ask<'a>) -> Types<'a> {
+    let mut t = declared(prog, idx, ask.api);
+    let typed = t.typed;
+    if typed && ask.flow {
+        t.narrow = Narrow::new(prog, idx, ask.api);
+        if let Some(load) = ask.load {
+            t.mods = crate::lsmod::modules(prog, idx, ask.api, load);
+        }
+    }
+    if typed && ask.certain {
+        t.kept = Some(Kept::new(prog, idx).syms);
     }
     // a function may use a top-level let declared after it: a few passes until nothing changes
     let mut stable = false;
@@ -136,9 +198,18 @@ fn known_type(ty: &str) -> &str {
     }
 }
 
+/// (S7b) a type without what its lists hold: list<int> is a list
+fn loose(ty: &str) -> String {
+    let one = |t: &str| match api::promise_of(t) {
+        Some(x) => format!("promise<{}>", loose(x)),
+        None => String::from(api::list_of(t).map_or(t, |_| "list")),
+    };
+    api::alternatives(ty).into_iter().map(one).collect::<Vec<_>>().join(" | ")
+}
+
 impl Types<'_> {
     /// the symbol declared by the name at byte start
-    fn decl(&self, start: u32) -> Option<usize> {
+    pub(crate) fn decl(&self, start: u32) -> Option<usize> {
         let k = self.starts.partition_point(|s| s.0 < start);
         self.starts.get(k).filter(|s| s.0 == start).map(|s| s.1)
     }
@@ -227,15 +298,32 @@ impl Types<'_> {
             && !self.mixed[i]
             && !self.declared[i]
         {
-            self.sym[i] = ty;
+            self.sym[i] = self.sure(i, ty);
         }
+    }
+
+    /// (S7b) with Ask::certain the type of a value in the variable i without an annotation: what its
+    /// lists hold only as far as nothing else gets at them (kept.rs)
+    fn sure(&self, i: usize, ty: String) -> String {
+        match &self.kept {
+            Some(k) if ty.contains("list<") => match api::list_of(&ty) {
+                Some(item) if k[i] && api::alternatives(&ty).len() == 1 => format!("list<{}>", loose(item)),
+                _ => loose(&ty),
+            },
+            _ => ty,
+        }
+    }
+
+    /// (S7b) the type of symbol i where its name is read at byte pos (narrow.rs)
+    pub(crate) fn at(&self, i: usize, pos: u32) -> String {
+        self.narrow.ty(self.api, i, pos, &self.sym[i])
     }
 
     /// an assignment of a value of type ty to the symbol: a different one makes it unknown
     fn assigned(&mut self, sym: Option<usize>, ty: &str) {
         if let Some(i) = sym
             && !self.declared[i]
-            && self.sym[i] != ty
+            && self.sym[i] != self.sure(i, String::from(ty))
         {
             self.mixed[i] = true;
             self.sym[i] = String::new();
@@ -515,21 +603,69 @@ impl Types<'_> {
         same(forms)
     }
 
-    /// (S7) the result of a built-in function, in a script with annotations
+    /// (S7) the result of a built-in function, in a script with annotations, (S7b) from lsdoc.rs
     fn builtin_ret(&self, name: &str) -> String {
-        let t = match name {
-            "len" | "int" => "int",
-            "float" => "float",
-            "str" | "type" => "str",
-            "bytes" => "bytes",
-            _ => "",
-        };
-        String::from(if self.typed && self.api.global(name).is_none() { t } else { "" })
+        let d = lsdoc::doc(name).filter(|_| self.typed && !name.contains('.') && self.api.global(name).is_none());
+        d.map_or(String::new(), |d| d.result("", &[]))
+    }
+
+    /// (S7b) the name of a library module (math), in a script with annotations: neither the script
+    /// (the caller looks) nor the host has it
+    fn is_lib(&self, name: &str) -> bool {
+        self.typed && lsdoc::MODULES.contains(&name) && self.api.global(name).is_none() && !self.api.is_namespace(name)
+    }
+
+    /// (S7b) the library module an expression names
+    fn lib(&self, e: &Expr) -> Option<&str> {
+        let ExprKind::Var(n) = &e.kind else { return None };
+        let script = self.idx.use_from(e.span.start).is_none_or(|u| u.sym.is_some());
+        // (the name of MODULES: it outlives the expression)
+        lsdoc::MODULES.iter().find(|m| *m == n && !script && self.is_lib(n)).copied()
+    }
+
+    /// (S7b) the result of math.sqrt(x), list.range(0, n), list.pop(l)
+    fn lib_ret(&self, module: &str, name: &str, args: &[ArgTy]) -> String {
+        let Some(d) = lsdoc::doc(&format!("{}.{}", module, name)).filter(|d| d.params.is_some()) else { return String::new() };
+        let tys: Vec<&str> = args.iter().map(|a| a.1.as_str()).collect();
+        if d.recv.is_empty() {
+            return d.result("", &tys);
+        }
+        // (a method as a function: its object by position or by name)
+        let list = args.iter().position(|a| a.0.as_deref().is_none_or(|n| n == d.recv)).map_or("", |i| tys[i]);
+        d.result(api::member_type(list), &[])
+    }
+
+    /// (S7b) math.pi
+    fn lib_const(module: &str, name: &str) -> String {
+        let d: Option<&Doc> = lsdoc::doc(&format!("{}.{}", module, name)).filter(|d| d.params.is_none());
+        String::from(d.map_or("", |d| d.ret))
+    }
+
+    /// (S7b) the result of a method of the library on a value of type ty, in a script with
+    /// annotations
+    fn method_ret(&self, ty: &str, name: &str) -> String {
+        let t = api::member_type(ty);
+        let base = api::list_of(t).map_or(t, |_| "list");
+        if !self.typed || !matches!(base, "str" | "list" | "bytes" | "map") || (base == "map" && self.kept.is_some()) {
+            return String::new();
+        }
+        let d = lsdoc::doc(&format!("{}.{}", base, name)).filter(|d| !d.recv.is_empty());
+        d.map_or(String::new(), |d| d.result(t, &[]))
+    }
+
+    /// (S7b) the imported module a variable holds, when its names are known
+    pub(crate) fn module(&self, e: &Expr) -> Option<&Module> {
+        match &e.kind {
+            ExprKind::Var(_) if !self.mods.is_empty() => self.sym_at(e.span.start).and_then(|i| self.mods.get(&i)),
+            _ => None,
+        }
     }
 
     /// the type of a member (prop or method's result) of type ty
     fn member(&self, ty: &str, name: &str, call: Option<Option<&[ArgTy]>>) -> String {
-        let Some(t) = self.api.get_type(api::member_type(ty)) else { return String::new() };
+        let Some(t) = self.api.get_type(api::member_type(ty)) else {
+            return if call.is_some() { self.method_ret(ty, name) } else { String::new() };
+        };
         match call {
             Some(args) => self.ret_of(&t.sigs(name), args),
             None => t.find_prop(name).map_or(String::new(), |p| p.ty.clone()),
@@ -582,19 +718,23 @@ impl Types<'_> {
             ExprKind::Fn(_) => String::from("fn"),
             ExprKind::Var(n) => match self.idx.use_from(e.span.start).and_then(|u| u.sym) {
                 Some(i) if self.sym[i].is_empty() && !self.declared[i] && self.fns.contains_key(&i) => String::from("fn"),
-                Some(i) => self.sym[i].clone(),
+                Some(i) => self.at(i, e.span.start),
                 None if self.idx.use_from(e.span.start).is_some() => self.global(n),
-                None => self.idx.resolve(n, e.span.start).map_or_else(|| self.global(n), |i| self.sym[i].clone()),
+                None => self.idx.resolve(n, e.span.start).map_or_else(|| self.global(n), |i| self.at(i, e.span.start)),
             },
-            ExprKind::Field(obj, name) => match self.namespace(obj) {
-                Some(ns) => self.global(&format!("{}.{}", ns, name.text)),
-                None => self.member(&self.expr(obj), &name.text, None),
+            ExprKind::Field(obj, name) => match (self.namespace(obj), self.module(obj), self.lib(obj)) {
+                (Some(ns), _, _) => self.global(&format!("{}.{}", ns, name.text)),
+                (_, Some(m), _) => m.vals.get(&name.text).cloned().unwrap_or_default(),
+                (_, _, Some(m)) => Self::lib_const(m, &name.text),
+                _ => self.member(&self.expr(obj), &name.text, None),
             },
             ExprKind::Method(obj, name, args) => {
                 let tys = self.args_of(args);
-                match self.namespace(obj) {
-                    Some(ns) => self.func_ret(&format!("{}.{}", ns, name.text), Some(&tys)),
-                    None => self.member(&self.expr(obj), &name.text, Some(Some(&tys))),
+                match (self.namespace(obj), self.module(obj), self.lib(obj)) {
+                    (Some(ns), _, _) => self.func_ret(&format!("{}.{}", ns, name.text), Some(&tys)),
+                    (_, Some(m), _) => m.fns.get(&name.text).map_or(String::new(), |s| s.ret.clone()),
+                    (_, _, Some(m)) => self.lib_ret(m, &name.text, &tys),
+                    _ => self.member(&self.expr(obj), &name.text, Some(Some(&tys))),
                 }
             }
             ExprKind::Call(f, args) => match &f.kind {
@@ -654,6 +794,12 @@ impl Types<'_> {
             Call(String, Vec<ArgTy>),
             Index,
         }
+        /// what the code up to a step is: (S7b) also a library module or an imported one
+        enum Cur<'m> {
+            Is(Known),
+            Lib(String),
+            Mod(&'m Module),
+        }
         let text = |t: &Tok| &src[t.start as usize..t.end as usize];
         let prev = |k: usize| (0..k).rev().find(|&j| !matches!(toks[j].kind, TokKind::Space | TokKind::Newline | TokKind::Comment | TokKind::Eof));
         // the matching opener of the closer at k
@@ -709,42 +855,53 @@ impl Types<'_> {
                 _ => return None,
             }
         };
+        let ty = |t: String| Cur::Is(Known::Ty(t));
         let mut cur = match start {
-            Err(()) => Known::Ty(String::from("str")),
+            Err(()) => ty(String::from("str")),
             Ok((name, at, called)) => {
                 let sym = self.idx.sym_of(&name, at);
                 match (sym, called) {
-                    (Some(i), None) => Known::Ty(self.sym[i].clone()),
+                    (Some(i), None) => match self.mods.get(&i) {
+                        Some(m) => Cur::Mod(m),
+                        None => ty(self.at(i, at)),
+                    },
                     // (S7) a fn of the script with a declared result
-                    (Some(i), Some(_)) => Known::Ty(self.fns.get(&i).map(|s| s.ret.clone()).filter(|t| !t.is_empty())?),
+                    (Some(i), Some(_)) => ty(self.fns.get(&i).map(|s| s.ret.clone()).filter(|t| !t.is_empty())?),
                     (None, Some(args)) => {
                         let ret = self.func_ret(&name, Some(&args));
-                        Known::Ty(if ret.is_empty() { self.builtin_ret(&name) } else { ret })
+                        ty(if ret.is_empty() { self.builtin_ret(&name) } else { ret })
                     }
-                    (None, None) if self.api.is_namespace(&name) => Known::Ns(name),
-                    (None, None) => Known::Ty(self.global(&name)),
+                    (None, None) if self.api.is_namespace(&name) => Cur::Is(Known::Ns(name)),
+                    (None, None) if self.is_lib(&name) => Cur::Lib(name),
+                    (None, None) => ty(self.global(&name)),
                 }
             }
         };
         for s in steps.into_iter().rev() {
             cur = match (cur, s) {
-                (Known::Ns(ns), Step::Member(m)) => {
+                (Cur::Is(Known::Ns(ns)), Step::Member(m)) => {
                     let full = format!("{}.{}", ns, m);
-                    if self.api.is_namespace(&full) { Known::Ns(full) } else { Known::Ty(self.global(&full)) }
+                    if self.api.is_namespace(&full) { Cur::Is(Known::Ns(full)) } else { ty(self.global(&full)) }
                 }
-                (Known::Ns(ns), Step::Call(m, args)) => Known::Ty(self.func_ret(&format!("{}.{}", ns, m), Some(&args))),
-                (Known::Ty(t), Step::Member(m)) => Known::Ty(self.member(&t, &m, None)),
-                (Known::Ty(t), Step::Call(m, args)) => Known::Ty(self.member(&t, &m, Some(Some(&args)))),
-                (Known::Ty(t), Step::Index) => Known::Ty(String::from(api::list_of(api::member_type(&t)).unwrap_or(""))),
-                (Known::Ns(_), Step::Index) => return None,
+                (Cur::Is(Known::Ns(ns)), Step::Call(m, args)) => ty(self.func_ret(&format!("{}.{}", ns, m), Some(&args))),
+                (Cur::Is(Known::Ty(t)), Step::Member(m)) => ty(self.member(&t, &m, None)),
+                (Cur::Is(Known::Ty(t)), Step::Call(m, args)) => ty(self.member(&t, &m, Some(Some(&args)))),
+                (Cur::Is(Known::Ty(t)), Step::Index) => ty(String::from(api::list_of(api::member_type(&t)).unwrap_or(""))),
+                (Cur::Lib(l), Step::Member(m)) => ty(Self::lib_const(&l, &m)),
+                (Cur::Lib(l), Step::Call(m, args)) => ty(self.lib_ret(&l, &m, &args)),
+                (Cur::Mod(x), Step::Member(m)) => ty(x.vals.get(&m).cloned()?),
+                (Cur::Mod(x), Step::Call(m, _)) => ty(x.fns.get(&m).map(|s| s.ret.clone())?),
+                (Cur::Is(Known::Ns(_)) | Cur::Lib(_) | Cur::Mod(_), Step::Index) => return None,
             };
-            if matches!(&cur, Known::Ty(t) if t.is_empty()) {
+            if matches!(&cur, Cur::Is(Known::Ty(t)) if t.is_empty()) {
                 return None;
             }
         }
         match cur {
-            Known::Ty(t) if t.is_empty() => None,
-            k => Some(k),
+            Cur::Is(Known::Ty(t)) if t.is_empty() => None,
+            Cur::Is(k) => Some(k),
+            // (its names: ls.rs lists them, with a description and without)
+            Cur::Lib(_) | Cur::Mod(_) => None,
         }
     }
 
@@ -877,12 +1034,14 @@ pub(crate) fn check_names<'a>(prog: &Program, api: &'a Api, more: &[&'a str]) ->
 }
 
 /// (S3) the description's warnings on a parsed script: diagnostics() over infer(), (S7) and those
-/// about its type annotations; syntax: the errors of the parser
-pub(crate) fn check_members(prog: &Program, src: &str, api: &Api, syntax: &[Diagnostic]) -> Vec<Diagnostic> {
+/// about its type annotations; load: the reader of imported files, if any; syntax: the errors of the
+/// parser
+pub(crate) fn check_members(prog: &Program, src: &str, api: &Api, load: Option<Loader>, syntax: &[Diagnostic]) -> Vec<Diagnostic> {
     let idx = crate::ls::index_of(prog, src);
-    let types = infer(prog, &idx, api);
-    let mut out = diagnostics(prog, &types, src);
+    let ask = Ask { api, load, certain: false, flow: syntax.iter().all(|d| !d.error) };
+    let mut out = diagnostics(prog, &infer(prog, &idx, &ask), src);
     if !prog.types.is_empty() {
+        let types = infer(prog, &idx, &Ask { certain: true, ..ask });
         out.extend(crate::typechk::warnings(prog, src, types, true, syntax));
     }
     out

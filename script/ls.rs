@@ -490,6 +490,13 @@ pub fn library_doc(name: &str) -> Option<(Option<&'static str>, &'static str)> {
     lsdoc::doc(name).map(|d| (d.params, d.doc()))
 }
 
+/// (S7b) the type of what a built-in or library function gives, or of a constant, as lsdoc.rs has it
+/// ("list<str>", "int | nil"; "" when the values decide; T the items of its list, N int or number by
+/// the arguments)
+pub fn library_result(name: &str) -> Option<&'static str> {
+    lsdoc::doc(name).map(|d| d.ret)
+}
+
 /// a valid name that is no keyword
 pub fn is_name(s: &str) -> bool {
     let mut it = s.chars();
@@ -1097,11 +1104,12 @@ fn sig_of(s: &Symbol) -> String {
 /// (S7) the types of a script's names: with the host's description, and without one (`none`, an
 /// empty one) for a script with annotations
 fn types_of<'a>(prog: &Program, idx: &'a Index, cx: &Context<'a>, none: &'a Api) -> Option<Types<'a>> {
-    match cx.api {
-        Some(api) => Some(lsapi::infer(prog, idx, api)),
-        None if !prog.types.is_empty() => Some(lsapi::infer(prog, idx, none)),
-        None => None,
-    }
+    let api = match cx.api {
+        Some(api) => api,
+        None if !prog.types.is_empty() => none,
+        None => return None,
+    };
+    Some(lsapi::infer(prog, idx, &lsapi::Ask { api, load: cx.load, certain: false, flow: true }))
 }
 
 /// the kind line of a symbol's hover: "Funktion", "Parameter von greet", "lokale Variable in
@@ -1785,9 +1793,16 @@ pub fn hover<'a>(src: &str, pos: u32, cx: impl Into<Context<'a>>) -> Option<Hove
     if let Some(s) = idx.sym_of(name, t.start) {
         let s2 = &idx.symbols[s];
         let mut sig = sig_of(s2);
-        // (S2) the type the host's description tells
-        if let Some(ty) = types.as_ref().map(|t| t.sym[s].as_str()).filter(|t| !t.is_empty() && s2.kind != SymKind::Fn && s2.ty != "fn" && s2.declared.is_empty()) {
-            sig = format!("{}: {}", sig, ty);
+        // (S2) the type the host's description tells, (S7b) here: after a condition it may be another
+        // one than the declared
+        if let Some(all) = types.as_ref().filter(|_| s2.kind != SymKind::Fn && s2.ty != "fn") {
+            let here = all.at(s, t.start);
+            let ty = if here.is_empty() { &all.sym[s] } else { &here };
+            if *ty != all.sym[s] && (s2.optional || !s2.declared.is_empty()) {
+                sig = sig_of(&Symbol { declared: ty.clone(), optional: false, ..s2.clone() });
+            } else if s2.declared.is_empty() && !ty.is_empty() {
+                sig = format!("{}: {}", sig, ty);
+            }
         }
         return Some(Hover { span, sig, kind: kind_of(&idx, s2), doc: s2.doc.clone() });
     }
@@ -2366,13 +2381,13 @@ pub fn check<'a>(src: &str, cx: impl Into<Context<'a>>) -> Vec<Diagnostic> {
     match cx.api {
         Some(api) => {
             d.extend(lsapi::check_names(&prog, api, &roots));
-            d.extend(lsapi::check_members(&prog, src, api, &syntax));
+            d.extend(lsapi::check_members(&prog, src, api, cx.load, &syntax));
         }
         None if roots.is_empty() => d.extend(crate::check::resolve(&prog, crate::GLOBALS)),
         None => d.extend(crate::check::resolve_strict(&prog, &crate::known_names(&roots), None)),
     }
     if cx.api.is_none() {
-        d.extend(crate::typechk::check(&prog, src, &syntax));
+        d.extend(crate::typechk::check(&prog, src, cx.load, &syntax));
     }
     d.sort_by_key(|x| (x.line, x.col));
     d

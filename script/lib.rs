@@ -195,8 +195,13 @@ pub mod ls;
 mod lsdoc;
 pub mod api;
 mod lsapi;
-// (S7) the warnings about type annotations
+// (S7) the warnings about type annotations; (S7b) what they and the services know of a script with
+// annotations: what conditions tell (narrow.rs), which lists nothing else changes (kept.rs), the
+// types of imported modules (lsmod.rs)
 mod typechk;
+mod narrow;
+mod kept;
+mod lsmod;
 pub mod fmt;
 mod module;
 pub mod debug;
@@ -298,7 +303,7 @@ pub fn check(src: &str) -> Vec<Diagnostic> {
 pub fn check_with(src: &str, globals: &[&str]) -> Vec<Diagnostic> {
     let (prog, mut d) = parse::parse_program("", src);
     // (S7) the warnings about type annotations (none of this for a script without)
-    let types = typechk::check(&prog, src, &d);
+    let types = typechk::check(&prog, src, None, &d);
     d.extend(check::resolve(&prog, globals));
     d.extend(types);
     d.sort_by_key(|x| (x.line, x.col));
@@ -413,7 +418,7 @@ fn compile_api_in(name: &str, src: &str, api: &Api, shared: Option<&Arc<Api>>) -
     let (prog, mut d) = parse::parse_program(name, src);
     d.extend(lsapi::check_names(&prog, api, &[]));
     if !d.iter().any(|x| x.error) {
-        d.extend(lsapi::check_members(&prog, src, api, &[]));
+        d.extend(lsapi::check_members(&prog, src, api, None, &[]));
     }
     d.sort_by_key(|x| (x.line, x.col));
     let warnings = named(name, d.iter().filter(|x| !x.error).cloned().collect());
@@ -460,7 +465,7 @@ pub(crate) fn compile_shared(name: &str, src: &str, strict: Option<&code::Strict
         Some(code::Strict { api: Some(api), .. }) => {
             d.extend(lsapi::check_names(&prog, api, &names));
             if !d.iter().any(|x| x.error) {
-                d.extend(lsapi::check_members(&prog, src, api, &[]));
+                d.extend(lsapi::check_members(&prog, src, api, None, &[]));
             }
         }
         Some(s) => {

@@ -2,7 +2,8 @@
 // script::compile_api and ls::check.  They are warnings, never errors, and the compiler knows
 // nothing of them: a script runs the same with its annotations and without
 //
-//   check(&prog, src, syntax)    for a script without a description of the host
+//   check(&prog, src, load, syntax)   for a script without a description of the host; (S7b) load: the
+//                    reader of imported files (ls::Context::load), if any
 //   warnings(&prog, src, types, described, syntax)   the same with the types lsapi.rs inferred
 //                    (described: the host's description is there, so an unknown type name is told)
 //   syntax: the errors of the parser.  A script without annotations gets none of this
@@ -12,11 +13,13 @@
 //     to an annotated variable (also += .. and [a, b] = [1, "x"])
 //   * the argument of a call of a fn of the script that nothing assigns to, by position or by
 //     name; a left-out argument of a parameter that has neither ? nor a default and whose type
-//     excludes nil (a left-out argument is nil)
+//     excludes nil (a left-out argument is nil); (S7b) the same for m.f(..) of an imported module
+//     whose fn's types are known (lsmod.rs)
 //   * return e in a function with a declared result (return without a value is nil); a function
 //     with a declared result that excludes nil and without any return e: it can only give nil.
 //     One whose body also throws or has a while true { } gets none (it may never end normally),
-//     and one with some return e gets none (whether it may fall off its end depends on values)
+//     and one with some return e gets none (whether it may fall off its end depends on values);
+//     (S7b) nor does one whose last statement calls a fn of the file that only ever throws
 //   * a type name that neither the language nor the description has
 //
 // Certain means:
@@ -30,18 +33,24 @@
 //     described: it clashes with nothing
 //   * of c ? a : b each branch is looked at alone, of a ?? b the b and what a is besides nil, of
 //     a list literal for a list<T> each item, of [e for ..] the e
+//   * (S7b) what conditions tell counts where they hold (narrow.rs: in if x == nil { f(x) } x is
+//     nil); a T | nil for a T is no clash, with a condition before it or without
+//   * (S7b) the results of the library (lsdoc.rs); the items of a list in a variable without an
+//     annotation only when nothing else can change them (lsapi.rs: Ask::certain)
 //   * nil fits a parameter with ? or a default
 //   * with syntax errors in the file only declared types count (a statement that did not parse may
-//     be an assignment), and a place with an error in its lines gets no warning
+//     be an assignment), (S7b) without conditions and modules, and a place with an error in its lines
+//     gets no warning
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::api::{self, Api};
+use crate::api::{self, Api, Sig};
 use crate::ast::*;
-use crate::ls::Lines;
-use crate::lsapi::{self, Types};
+use crate::ls::{Lines, Loader};
+use crate::lsapi::{self, Ask, Types};
 use crate::Diagnostic;
 
 /// names that other languages have for a type of this one
@@ -52,13 +61,13 @@ const OTHERS: &[(&str, &str)] = &[
 ];
 
 /// see the module comment
-pub(crate) fn check(prog: &Program, src: &str, syntax: &[Diagnostic]) -> Vec<Diagnostic> {
+pub(crate) fn check(prog: &Program, src: &str, load: Option<Loader>, syntax: &[Diagnostic]) -> Vec<Diagnostic> {
     if prog.types.is_empty() {
         return Vec::new();
     }
     let api = Api::default();
     let idx = crate::ls::index_of(prog, src);
-    let types = lsapi::infer(prog, &idx, &api);
+    let types = lsapi::infer(prog, &idx, &Ask { api: &api, load, certain: true, flow: syntax.iter().all(|d| !d.error) });
     warnings(prog, src, types, false, syntax)
 }
 
@@ -68,12 +77,22 @@ pub(crate) fn warnings(prog: &Program, src: &str, mut types: Types, described: b
     if !bad.is_empty() {
         types.declared_only();
     }
-    let mut c = Check { t: &types, src, lines: Lines::new(src), described, bad, out: Vec::new() };
+    let mut c = Check { t: &types, prog, src, lines: Lines::new(src), described, bad, defs: None, out: Vec::new() };
     visit(&prog.body, &mut |n| match n {
         Node::Stmt(s) => c.stmt(s),
         Node::Expr(e) => match &e.kind {
             ExprKind::Fn(f) => c.func(f),
-            ExprKind::Call(f, args) => c.call(e.span, f, args),
+            ExprKind::Call(f, args) => {
+                if let (ExprKind::Var(n), Some(sig)) = (&f.kind, types.sym_at(f.span.start).and_then(|i| types.fns.get(&i))) {
+                    c.call(e.span, f.span, n, sig, args);
+                }
+            }
+            // (S7b) a fn of an imported module
+            ExprKind::Method(m, name, args) => {
+                if let (ExprKind::Var(n), Some(sig)) = (&m.kind, types.module(m).and_then(|m| m.fns.get(&name.text))) {
+                    c.call(e.span, name.span, &format!("{}.{}", n, name.text), sig, args);
+                }
+            }
             _ => {}
         },
         Node::Pattern(_) => {}
@@ -111,15 +130,18 @@ impl Who {
 
 struct Check<'a> {
     t: &'a Types<'a>,
+    prog: &'a Program,
     src: &'a str,
     lines: Lines,
     described: bool,
     /// the lines with syntax errors
     bad: Vec<u32>,
+    /// (S7b) the fns of the file that nothing assigns to, by their symbols, once they are asked for
+    defs: Option<BTreeMap<usize, &'a FnDef>>,
     out: Vec<Diagnostic>,
 }
 
-impl Check<'_> {
+impl<'a> Check<'a> {
     /// a warning at sp, unless a syntax error is in the lines of `over`
     fn warn(&mut self, sp: Span, over: Span, msg: String) {
         let (a, z) = (self.lines.line(over.start), self.lines.line(over.end));
@@ -306,17 +328,33 @@ impl Check<'_> {
                 _ => {}
             }
         }
-        if o.returns.is_empty() && !o.open && self.clash("nil", &r.text) {
+        if o.returns.is_empty() && !o.open && self.clash("nil", &r.text) && !self.throws(f, 0) {
             let at = f.name.as_ref().map_or(Span { end: f.span.start + 2, ..f.span }, |n| n.span);
             self.warn(at, f.span, tf!("{} soll {} zurückgeben, hat aber kein return mit einem Wert", name, r.text));
         }
     }
 
-    /// a call f(args) at sp
-    fn call(&mut self, sp: Span, f: &Expr, args: &[Expr]) {
-        let ExprKind::Var(name) = &f.kind else { return };
-        let types = self.t;
-        let Some(sig) = types.sym_at(f.span.start).and_then(|i| types.fns.get(&i)) else { return };
+    /// (S7b) a function that never ends normally: it has no return, and its last statement throws or
+    /// calls a fn of the file that is one (depth: how many calls that is)
+    fn throws(&mut self, f: &FnDef, depth: u32) -> bool {
+        let mut o = Own::default();
+        own(&f.body.stmts, &mut o);
+        match f.body.stmts.last().map(|s| &s.kind) {
+            _ if !o.returns.is_empty() || depth > 8 => false,
+            Some(StmtKind::Throw(_)) => true,
+            Some(StmtKind::Expr(Expr { kind: ExprKind::Call(g, _), .. })) if matches!(g.kind, ExprKind::Var(_)) => {
+                let Some(i) = self.t.sym_at(g.span.start) else { return false };
+                let (prog, t) = (self.prog, self.t);
+                let defs = self.defs.get_or_insert_with(|| defs(prog, t));
+                let g = defs.get(&i).copied();
+                g.is_some_and(|g| self.throws(g, depth + 1))
+            }
+            _ => false,
+        }
+    }
+
+    /// a call of the fn `name` (written at `at`) with these arguments at sp
+    fn call(&mut self, sp: Span, at: Span, name: &str, sig: &Sig, args: &[Expr]) {
         let mut filled = alloc::vec![false; sig.params.len()];
         for (i, a) in args.iter().enumerate() {
             let (j, v) = match &a.kind {
@@ -331,13 +369,29 @@ impl Check<'_> {
             };
             filled[j] = true;
             let p = &sig.params[j];
-            self.expect(v, &p.ty, p.optional, &Who::Arg(name.clone(), p.name.clone()), sp);
+            self.expect(v, &p.ty, p.optional, &Who::Arg(String::from(name), p.name.clone()), sp);
         }
         let missing = sig.params.iter().zip(&filled).find(|(p, f)| !**f && !p.optional && !p.ty.is_empty() && self.clash("nil", &p.ty));
         if let Some((p, _)) = missing {
-            self.warn(f.span, sp, tf!("{}: der Parameter {} fehlt", name, p.name));
+            self.warn(at, sp, tf!("{}: der Parameter {} fehlt", name, p.name));
         }
     }
+}
+
+/// (S7b) the fns of the file that nothing assigns to, by their symbols
+fn defs<'a>(prog: &'a Program, t: &Types) -> BTreeMap<usize, &'a FnDef> {
+    let mut out = BTreeMap::new();
+    let mut add = |n: &Name, f: &'a FnDef| {
+        if let Some(i) = t.decl(n.span.start).filter(|i| t.fns.contains_key(i)) {
+            out.insert(i, f);
+        }
+    };
+    visit(&prog.body, &mut |n| match n {
+        Node::Stmt(Stmt { kind: StmtKind::Fn(f @ FnDef { name: Some(n), .. }), .. }) => add(n, f),
+        Node::Stmt(Stmt { kind: StmtKind::Let { pat: Pattern { kind: PatKind::Name(n), .. }, init: Some(Expr { kind: ExprKind::Fn(f), .. }) }, .. }) => add(n, f),
+        _ => {}
+    });
+    out
 }
 
 /// the T of the list<T> a list literal is for: want itself or the one list in a union (None: a list
