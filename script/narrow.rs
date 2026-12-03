@@ -281,8 +281,8 @@ impl Conds<'_> {
         while let ExprKind::Binary(o, a, b) = &x.kind
             && *o == op
         {
-            // (what is right of it, to the chain's end)
-            if x as *const Expr != e as *const Expr {
+            // (b: what is right of it up to the chain's end)
+            if !core::ptr::eq(x, e) {
                 self.inner.push(x);
                 self.sides(b, after, e.span.end, op);
             }
@@ -329,7 +329,7 @@ impl Conds<'_> {
             Node::Expr(e) => match &e.kind {
                 ExprKind::Fn(f) => self.stmts(&f.body.stmts, f.body.span.end),
                 ExprKind::Cond(c, a, b) => self.cond(c, &[at(a.span)], &[at(b.span)]),
-                ExprKind::Binary(op @ (BinOp::And | BinOp::Or), _, _) if !self.inner.contains(&(e as *const Expr)) => self.chain(e, *op),
+                ExprKind::Binary(op @ (BinOp::And | BinOp::Or), _, _) if !self.inner.contains(&core::ptr::from_ref(e)) => self.chain(e, *op),
                 ExprKind::Comp(x, clauses) => {
                     // (the expression in front of them, then the clauses up to the end)
                     for c in clauses {

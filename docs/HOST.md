@@ -549,7 +549,9 @@ the first with room for the argument at the caret whose finished arguments fit w
 are known (`put("a", |` picks `put(s: str, ..)`), else the first with room, else the first.
 `hover` shows each form on a line of its own, completion one item per name with its first form.
 A call's type is the result all forms its arguments may bind to share: `load("a")` is a mesh
-when `load(path: str): mesh` and `load(id: int): vec`, `load(x)` of an unknown `x` is not known.
+when `load(path: str): mesh` and `load(id: int): vec`, `load(x)` of an unknown `x` is not known,
+(S7b) nor, in a script with annotations, of a `number` or an `int | nil`: they go to the form of what
+they are at run time.
 
 `complete`, `hover`, `signature` and `definition` take a `&CompleteCx` as before or a `&Context`
 (or `&api`). The type of the code before a dot comes from the description and the script, simply

@@ -46,9 +46,11 @@
 //     (lsdoc.rs: s.split(",") is a list<str>, math.pi a float)
 //   * the declared results and values of imported modules (lsmod.rs) with Ask::load
 //   * Ask::certain, for the warnings (diagnostics, typechk.rs): what the services may show but a
-//     value need not have at run time is left out.  The items of a list in a variable without an annotation count only when
-//     no use of it can change them (kept.rs; of a list in a list never), and a method of a map is
-//     not known (a fn under that key comes first).  An annotation is the declaration either way
+//     value need not have at run time is left out.  The items of a list in a variable without an
+//     annotation count only when no use of it can change them (kept.rs; of a list in a list never),
+//     let [a, b] = xs gives a T | nil (an item that is not there), and a method of a map is not
+//     known (a fn under that key comes first).  An annotation is the declaration either way
+//   * the form of a host function that a union or a number goes to is not known
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;

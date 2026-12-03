@@ -56,8 +56,8 @@
 //      parameter): NoParam; a parameter that already has one: Twice
 //   3. a parameter that may not be left out (no `?`, no default, no rest) without one: Missing
 //   4. every argument's type fits its parameter's (fits(): int fits float and number, list fits
-//      list<T>, a union takes each of its types, "" and any fit all; nil fits an optional
-//      parameter, nil being what a left-out argument is): else Type
+//      list<T>, (S7b) promise promise<T>, a union takes each of its types, "" and any fit all; nil
+//      fits an optional parameter, nil being what a left-out argument is): else Type
 // bind() takes the first form, in the order the host declared them, that fits; Err gives each
 // form's first mismatch.  A call by position reaches a host function as the script wrote it,
 // and a host binds when it wants to (to pick an overload: Binding::arg("width")).  (S3) A call

@@ -675,6 +675,8 @@ of library calls are not checked. For the warnings, not for completion and hover
   in the file changes the list or hands it on (`xs.push(..)`, `xs[0] = ..`, `f(xs)`, `let ys = xs`,
   `return xs`; [`kept.rs`](../script/kept.rs)), and the items of a list in such a list never.
   `let xs: list<str> = ..` says it.
+* The names of `let [a, b] = xs` without an annotation are `T | nil` (an item that is not there is
+  `nil`), one with a default has a type only when the default is of the same.
 * A method of a map is not known (`m.keys()` may be a `fn` under the key `keys`); `map.keys(m)` is.
 
 **Imported modules** (S7b, [`lsmod.rs`](../script/lsmod.rs)): with a reader of files
