@@ -29,6 +29,21 @@ f(1, 2)
 <stdin>:2:1: Warnung: f: der Parameter a fehlt
 <stdin>:3:6: Warnung: f: b muss str sein, nicht int
 ===
+# (S7b) what a condition, the library and a fn that only throws make certain
+args: --check -
+--- stdin
+fn f(x?: int, l?: list<int>): int { if x == nil { f(x ?? "a", "1,2".split(",")) }
+  return x == nil ? x : x.foo }
+fn todo(): str { fail("later") }
+fn fail(m) { throw m }
+fn g(v: int | str) { if type(v) == "int" { return }
+  let n: int = v }
+--- stdout
+<stdin>:1:58: Warnung: f: x muss int sein, nicht str
+<stdin>:1:63: Warnung: f: l muss list<int> sein, nicht list<str>
+<stdin>:2:21: Warnung: f soll int zurückgeben, nicht nil
+<stdin>:6:16: Warnung: n muss int sein, nicht str
+===
 # the syntax of a type is an error, its name is not (the runner has no description)
 args: -e "let x: int[] = []"
 exit: 1

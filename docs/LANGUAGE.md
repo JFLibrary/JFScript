@@ -598,16 +598,20 @@ TYPE  = ALT { | ALT }               ALT = word  |  list<TYPE>  |  promise<TYPE>
 | a left-out argument: no `?`, no default, a type without `nil` | `area()` | `area: der Parameter r fehlt` |
 | `return e`, and `return` alone, which is `nil` | `return "a"` | `f soll int zurückgeben, nicht str` |
 | no `return e` at all in a function whose result excludes `nil` | `fn f(): int { }` | `f soll int zurückgeben, hat aber kein return mit einem Wert` |
+| (S7b) the same arguments of a `fn` of an imported module | `geo.area("3")` | `geo.area: r muss float sein, nicht str` |
+| (S7b) any of these where a condition makes it certain | `if x == nil { area(x) }` | `area: r muss float sein, nicht nil` |
 | a type name nobody knows, with the host's description | `let m: mehs` | `Unbekannter Typ mehs – meinst du mesh?` |
 
 * **Certain** means: where a type is not known, nothing is said. Known are literals, operators,
   declared names and results, names whose every assignment in the file has one type, and what the
   host's description tells. Types fit as in `api::fits`: an int fits `float` and `number`, a `list`
   every `list<T>`; a `float` does not fit an `int`, also where the variable may hold an int at run
-  time, because the declaration counts (`int(x)` says it). Decisions on the side of silence:
+  time, because the declaration counts (`int(x)` says it). (S7b) Known are also what a condition
+  tells, the results of the library and the declared names of imported modules (all three below).
+  Decisions on the side of silence:
   * a value whose type is a union is warned about only when none of its types fits, so
-    `let s: shape = doc.find("a")` (`shape | nil`) is fine; there is no narrowing (`if s != nil`)
-    that would make the other reading useful. `number` counts as `int | float`.
+    `let s: shape = doc.find("a")` (`shape | nil`) is fine, with an `if s != nil` around it and
+    without. `number` counts as `int | float`.
   * of `c ? a : b` each branch is looked at alone, of `a ?? b` the `b` and what `a` is besides
     `nil`, of a list literal for a `list<T>` each item (`xs[1] muss int sein, nicht str`), of
     `[e for ..]` the `e`.
@@ -615,15 +619,78 @@ TYPE  = ALT { | ALT }               ALT = word  |  list<TYPE>  |  promise<TYPE>
   * `let x: int` without a value gets no warning: it is assigned later, as in TypeScript.
   * A function with some `return e` gets none for falling off its end: whether it does can depend on
     values (`if a < 0 { .. } else if a >= 0 { .. }`). One without any gets none either when it
-    throws somewhere or has a `while true`.
+    throws somewhere or has a `while true`, (S7b) or when its last statement calls a `fn` of the
+    file, assigned nowhere, that has no `return` and throws as its last statement
+    (`fn todo(): int { fail("x") }`).
   * A type name that is neither the language's nor described may be a host type nobody described:
     without the description it is no warning, and it never clashes with anything.
   * With syntax errors in the file only declared types count (a statement that did not parse may be
-    an assignment), and the lines of an error get no warning.
+    an assignment), without conditions and modules, and the lines of an error get no warning.
   * The int-division warning ignores annotations: a parameter `n: int` is no proof that it is one at
     run time.
-* Calls of an imported module's functions are not checked against their types (the import is a
-  value of the run); the services show them.
+
+**What conditions tell** (S7b, [`narrow.rs`](../script/narrow.rs)). In a script with annotations a
+variable has the type that a condition around it leaves:
+
+```js
+fn show(x: int | str | nil, f?: fn) {
+  if x == nil { return }              // after it x is int | str
+  if type(x) == "int" {
+    print(x + 1)                      // an int
+  } else {
+    print(x.upper())                  // a str; x.push(1) is not offered
+  }
+  while f && f(x) { }                 // f is a fn on the right side of && and in the body
+}
+```
+
+* Conditions about one variable: `x != nil`, `x == nil` (either side), `x` and `!x` (`nil` and
+  `false` are falsy, nothing else), `type(x) == "int"` and `!=` with a literal (the language's names
+  and the host's types; `type` must be the built-in), and those with `&&`, `||`, `!` and
+  parentheses.
+* They hold in the blocks of `if`, `else if` and `else`, the body of `while`, the branches of
+  `c ? a : b`, the right side of `&&` and `||`, what a comprehension's `if` guards, and in the rest
+  of the block after an `if` whose branch ends with `return`, `throw`, `break` or `continue`.
+* They end at the next assignment to the variable (also `+=` and `[x, y] = ..`) and before a loop
+  that assigns it anywhere. A variable that another function writes is never narrowed, nor one that
+  a function shares with its other calls and writes: a call or an `await` in between could change
+  it. A nested function keeps a fact only when nothing assigns the variable. A top-level `let` gives
+  functions only what a `nil` cannot pass (they may run before it).
+* An assignment is checked against the declared type, not the narrowed one, and a `T | nil` goes
+  into a `T` without a warning, with a condition and without. When nothing can pass (`x: int` and
+  `x == nil`), the type is not known and nothing is warned about.
+* This is no control flow graph: `x = 5` tells nothing about what comes after it, a `while` nothing
+  about what comes after it, `m.x != nil` and `x == y` tell nothing.
+
+**The results of the library** (S7b, the column in [`lsdoc.rs`](../script/lsdoc.rs)):
+`"a,b".split(",")` is a `list<str>`, `"abc".find("b")` an `int | nil`, `math.sqrt(x)` and `math.pi`
+are `float`, `list.range(3)` is a `list<int>`; `sort`, `reverse`, `filter` and `slice` of a
+`list<T>` give a `list<T>`, `pop` a `T | nil`. `abs`, `min`, `max`, `clamp`, `floor`, `ceil`,
+`round` and `trunc` are `int` when every argument is one, else `number` (a declared `float` may hold
+an int, which stays one). What the values decide is not known (`map.get`, `reduce`, `json.decode`).
+Every entry is run in the VM (`scripttest --only scripttype`). Only results are known: the arguments
+of library calls are not checked. For the warnings, not for completion and hover:
+
+* The items of a list in a variable **without an annotation** count only when no use of the variable
+  in the file changes the list or hands it on (`xs.push(..)`, `xs[0] = ..`, `f(xs)`, `let ys = xs`,
+  `return xs`; [`kept.rs`](../script/kept.rs)), and the items of a list in such a list never.
+  `let xs: list<str> = ..` says it.
+* A method of a map is not known (`m.keys()` may be a `fn` under the key `keys`); `map.keys(m)` is.
+
+**Imported modules** (S7b, [`lsmod.rs`](../script/lsmod.rs)): with a reader of files
+(`ls::Context::load`; `compile_api` and the run have none and change nothing), in a script with
+annotations, for a top-level `let m = import("x.jfs")` that nothing assigns:
+
+* `m.f(..)` is checked against the annotations of `f` as a call in the same file is, and has `f`'s
+  declared result, when nothing in its file assigns `f`. `m.x` has the declared type of an annotated
+  `let` with a value (without one it is `nil` in the map, see
+  [Modules](#the-runner-the-services-modules-the-debugger)).
+* The map is an ordinary one that every importer gets. So nothing is known of any module when one of
+  the files that the imports lead to, the script included, changes such a map or hands it on
+  (`m.f = g`, `m.delete("f")`, `g(m)`, `let n = m`), imports a path that is no literal, or cannot be
+  read. Each file is read once per check, at most 32 of them with 512 KB in all; a circle of imports
+  ends there.
+* A module with syntax errors or without annotations, and names that start with `_`, are not known.
 
 **Tools.** `tokens` marks type words as `TokKind::Type` (class `TokClass::Type`), also `nil` and
 `fn`, and the `|` between them as an operator; completion offers the types after the `:`, `<` and `|`
@@ -633,9 +700,10 @@ hover and signature help show declarations as written (`fn area(r: float, h?: fl
 1): float`, `h?: float`, an imported module's too) and tell what a type word is. Type words are no
 variables: definition, references, rename, the outline's names and folding ignore them. The
 formatter writes `name: T`, `name?: T = v`, `): T {`, `list<T>`, `A | B`. In a script with at least
-one annotation the services and checks also know the results of `len`, `int`, `float`, `str`, `type`
-and `bytes`, what `a ?? b` takes away, and -- without a description -- the types of all names; a
-script without any is treated exactly as before.
+one annotation the services and checks also know (S7b) the results of the library, what conditions
+tell (hover shows the type a name has where it stands: `x: int` inside `if x != nil` for an `x?: int`)
+and the declared names of imported modules, what `a ?? b` takes away, and -- without a description --
+the types of all names; a script without any is treated exactly as before.
 
 ## The runner, the services, modules, the debugger
 

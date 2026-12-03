@@ -45,8 +45,8 @@
 //   * the results of the built-ins and of the library's functions and methods, its constants
 //     (lsdoc.rs: s.split(",") is a list<str>, math.pi a float)
 //   * the declared results and values of imported modules (lsmod.rs) with Ask::load
-//   * Ask::certain, for typechk.rs: what the services may show but a value need not have at run
-//     time is left out.  The items of a list in a variable without an annotation count only when
+//   * Ask::certain, for the warnings (diagnostics, typechk.rs): what the services may show but a
+//     value need not have at run time is left out.  The items of a list in a variable without an annotation count only when
 //     no use of it can change them (kept.rs; of a list in a list never), and a method of a map is
 //     not known (a fn under that key comes first).  An annotation is the declaration either way
 
@@ -1038,10 +1038,10 @@ pub(crate) fn check_names<'a>(prog: &Program, api: &'a Api, more: &[&'a str]) ->
 /// parser
 pub(crate) fn check_members(prog: &Program, src: &str, api: &Api, load: Option<Loader>, syntax: &[Diagnostic]) -> Vec<Diagnostic> {
     let idx = crate::ls::index_of(prog, src);
-    let ask = Ask { api, load, certain: false, flow: syntax.iter().all(|d| !d.error) };
-    let mut out = diagnostics(prog, &infer(prog, &idx, &ask), src);
+    // (in a script without annotations certain and flow mean nothing: as before)
+    let types = infer(prog, &idx, &Ask { api, load, certain: true, flow: syntax.iter().all(|d| !d.error) });
+    let mut out = diagnostics(prog, &types, src);
     if !prog.types.is_empty() {
-        let types = infer(prog, &idx, &Ask { certain: true, ..ask });
         out.extend(crate::typechk::warnings(prog, src, types, true, syntax));
     }
     out

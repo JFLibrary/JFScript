@@ -123,6 +123,10 @@
 //                                the rest are warnings of check, compile_api and ls::check
 //                                (typechk.rs) where a value certainly does not fit; the language
 //                                services take them as the declaration (lsapi.rs)
+//   (S7b) in a script with them  what conditions tell (narrow.rs: in if x != nil { .. } x is no
+//                                nil), the results of the library (lsdoc.rs; ls::library_result)
+//                                and, with ls::Context::load, the declared names of the modules it
+//                                imports (lsmod.rs), for the warnings and the services
 //
 // Files: Diagnostic::file, Error::file and TraceLine::file name the file of a position (the
 // name given to parse / compile_named / compile_with, or a module's path).

@@ -456,8 +456,9 @@ The rules, in this order (each form's first broken rule is its `Mismatch`):
 3. A parameter that may not be left out (no `?`, no default, not rest) without an argument:
    `Missing`.
 4. Each argument's type fits its parameter's (`api::fits`): the same type, `any` or not known
-   (`""`) on either side, int for float and number, float for number, a list for `list<T>`, a
-   union when one of its types fits; `nil` fits an optional parameter (a left-out argument is nil).
+   (`""`) on either side, int for float and number, float for number, a list for `list<T>`, (S7b) a
+   promise for `promise<T>` (`type(p)` says no more than `promise`), a union when one of its types
+   fits; `nil` fits an optional parameter (a left-out argument is nil).
    Else `Type`.
 
 The first form that fits, in the order the host declared them, wins (as in TypeScript), so a
@@ -562,8 +563,13 @@ and honestly:
   type)
 * (S7) a name, a parameter or a pattern with an annotation (`fn f(p: mesh)`, `let {x, y}: vec =
   ..`), whatever is assigned to it, and the result of a fn of the script that declares one
-* anything else -- parameters without a type, a variable assigned different types, a value of
-  another file -- is not known, and the services say what they said before.
+* (S7b) in a script with annotations what a condition leaves (`if s != nil { s.`, `if type(x) ==
+  "mesh" { x.`), the results of the library (`s.split(",")[0].`), and with the reader of files the
+  declared results and lets of imported modules
+  ([LANGUAGE.md](LANGUAGE.md#type-annotations))
+* anything else -- parameters without a type, a variable assigned different types, what a module
+  does not declare, every value of another file in a script without annotations -- is not known,
+  and the services say what they said before.
 
 `ls::check` warns about a property or method the known type does not have (with the closest
 name: "mesh hat keine Eigenschaft facs – meinst du faces?"), a read-only property assigned, a

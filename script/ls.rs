@@ -79,7 +79,10 @@
 // annotations ("fn area(r: float, h?: float): float"), an imported module's too.  A script with
 // annotations gets the types of lsapi.rs without a description as well (completion of `s.` for
 // s: str, the results of its functions), and check warns where a value does not fit its
-// annotation (typechk.rs).
+// annotation (typechk.rs).  (S7b) In such a script a name has the type that the conditions around it
+// leave (completion after it, hover, the form signature help picks), the results of the library are
+// known, and so are the declared names of imported modules, read through cx.load (by check too,
+// each file once).
 //
 // Doc comments: the `///` lines right above a fn or let (no blank line between) belong to it;
 // their text without the slashes and one blank is the doc.  Positions: bytes into src (a
