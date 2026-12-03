@@ -7,7 +7,8 @@
 //               Over, Out, Continue), Anhalten while a loop runs and another set goes on
 //               meanwhile, Stopp, the call stack, the variables as a tree (the groups, a list's
 //               and a map's children, a value in a value), the watch expressions (in the
-//               chosen call, errors, read only), the execution line, the rename of F2
+//               chosen call, errors, read only), the execution line, the rename of F2, (S7b) the
+//               modules of the user's folder in the editor's diagnostics
 //   catalogue   the tree of the demo's description (groups, entries, members with their kinds),
 //               the filter, the texts in English after a switch, the rows made again for a new
 //               description
@@ -264,6 +265,26 @@ fn debugger(t: &mut T) {
     t.eq("rename: the text", ide.editor.text(), String::from("let anzahl = 1\nfn f() { return anzahl + 1 }\nprint(anzahl)\n"));
     t.check("rename: a keyword is no name", ide.editor.rename(TextPos::new(0, 5), "while").is_err());
     t.check("rename: one undo step", ide.editor.doc.undo() && ide.editor.text().contains("menge + 1"));
+    // ---- (S7b) the modules of the user's folder: the calls into them are checked
+    ide.editor.modules = String::from("mem://modules-check");
+    plat::mkdir("mem://modules-check");
+    t.check("modules: written", plat::write_file("mem://modules-check/geo.jfs", b"fn area(r: float): float { return r }
+"));
+    let api = board::api();
+    let mut found = |src: &str| {
+        ide.editor.set_text(src);
+        ide.editor.check(&api);
+        ide.editor.doc.diagnostics().iter().map(|d| format!("{}:{}", d.line, d.col)).collect::<Vec<_>>()
+    };
+    t.eq("modules: a wrong argument", found("let geo = import(\"geo.jfs\")
+let a: float = geo.area(\"x\")
+"), alloc::vec![String::from("2:25")]);
+    t.eq("modules: without annotations as before", found("let geo = import(\"geo.jfs\")
+geo.area(\"x\")
+"), Vec::new());
+    t.eq("modules: not outside the folder", found("let geo = import(\"../modules-check/geo.jfs\")
+let a: float = geo.area(\"x\")
+"), Vec::new());
 }
 
 // ---------------------------------------------------------------- the catalogue

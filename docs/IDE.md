@@ -326,7 +326,11 @@ an input line in a set's context (`Console::set`, the user's set by default), as
 signature help with `ls::Context::new(runner.api())`, so they know the app's object model and
 `timer` -- the diagnostics of `ls::check` after each change, folding, F12 / Ctrl+click (definition),
 Shift+Alt+F (`script::fmt`); a run-time error of the user's script is shown at its place until the
-next change. `Editor::gutter` turns on the breakpoints' column for wave 2.
+next change. (S7b) The services get the files of the user's scripts folder (`Editor::modules`, set by
+`Ide::new`): completion, hover and signature help know the names of imported modules, and in a script
+with type annotations the calls into them are checked
+([LANGUAGE.md](LANGUAGE.md#type-annotations)). Nothing outside the folder is read for it, and a change
+of a module shows with the script's next change. F12 stays in the script. `Editor::gutter` turns on the breakpoints' column for wave 2.
 
 ## The debugger and the catalogue
 

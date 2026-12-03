@@ -19,7 +19,7 @@ cargo jflib test -p jfs                       # the example cases (Linux from Wi
 
 | Option | Meaning |
 |---|---|
-| `--check` | only the diagnostics, on stdout: `FILE:LINE:COL: Fehler: …` and the warnings (also a division of two ints, which truncates, and a value that does not fit its [type annotation](../docs/LANGUAGE.md#type-annotations)); exit code 1 when one is an error |
+| `--check` | only the diagnostics, on stdout: `FILE:LINE:COL: Fehler: …` and the warnings (also a division of two ints, which truncates, and a value that does not fit its [type annotation](../docs/LANGUAGE.md#type-annotations), also in a call into an imported module); exit code 1 when one is an error |
 | `--test` | every argument is a file of tests: their functions `test_*` run, each in a fresh VM (below) |
 | `--debug` | the script in the console debugger, its commands on standard input (below) |
 | `--virtual-time` | a virtual clock: timers run without waiting, `now()` starts at 0 and stands still while code runs |

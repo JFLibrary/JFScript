@@ -1,0 +1,6 @@
+// calls into a module against its type annotations (types.test)
+let geo = import("mod/typed.jfs")
+let a: float = geo.area(2)
+let s: str = geo.size
+geo.area()
+geo.area(1, "x")

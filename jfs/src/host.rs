@@ -436,20 +436,25 @@ impl Host for Console {
     /// import(path): a file of the file system (relative paths from the working directory;
     /// the VM made them relative to the importing file already)
     fn load(&mut self, _: &mut Cx, path: &str) -> Result<String, String> {
-        // (PERMISSIONS lets the runner read .jfs files for a script, nothing else)
-        if !path.to_ascii_lowercase().ends_with(".jfs") {
-            return Err(String::from("ein Modul ist eine .jfs-Datei"));
-        }
-        let Some(bytes) = plat::read_file(path) else {
-            return Err(String::from(if plat::file_exists(path) == 0 { "die Datei gibt es nicht" } else { "die Datei lässt sich nicht lesen" }));
-        };
-        let Ok(text) = String::from_utf8(bytes) else {
-            return Err(String::from("die Datei ist kein UTF-8-Text"));
-        };
-        let text = text.strip_prefix('\u{feff}').map(String::from).unwrap_or(text);
+        let text = module_text(path)?;
         self.sources.insert(String::from(path), text.clone());
         Ok(text)
     }
+}
+
+/// the text of a module file (a run's import, --check)
+pub fn module_text(path: &str) -> Result<String, String> {
+    // (PERMISSIONS lets the runner read .jfs files for a script, nothing else)
+    if !path.to_ascii_lowercase().ends_with(".jfs") {
+        return Err(String::from("ein Modul ist eine .jfs-Datei"));
+    }
+    let Some(bytes) = plat::read_file(path) else {
+        return Err(String::from(if plat::file_exists(path) == 0 { "die Datei gibt es nicht" } else { "die Datei lässt sich nicht lesen" }));
+    };
+    let Ok(text) = String::from_utf8(bytes) else {
+        return Err(String::from("die Datei ist kein UTF-8-Text"));
+    };
+    Ok(text.strip_prefix('\u{feff}').map(String::from).unwrap_or(text))
 }
 
 /// the config map of the command line and the environment

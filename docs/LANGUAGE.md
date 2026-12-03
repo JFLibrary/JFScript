@@ -680,7 +680,8 @@ of library calls are not checked. For the warnings, not for completion and hover
 * A method of a map is not known (`m.keys()` may be a `fn` under the key `keys`); `map.keys(m)` is.
 
 **Imported modules** (S7b, [`lsmod.rs`](../script/lsmod.rs)): with a reader of files
-(`ls::Context::load`; `compile_api` and the run have none and change nothing), in a script with
+(`ls::Context::load`; `jfs --check` and the editor of `jfscript-ide` have one, `compile_api` and the
+run none, so they change nothing), in a script with
 annotations, for a top-level `let m = import("x.jfs")` that nothing assigns:
 
 * `m.f(..)` is checked against the annotations of `f` as a call in the same file is, and has `f`'s

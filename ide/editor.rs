@@ -8,6 +8,12 @@
 //                                  description; the folding ranges of ls::folding; F12 / Ctrl+click
 //                                  go to the definition, Shift+Alt+F formats (script::fmt)
 //   editor.text() / set_text(t)    the script
+//   editor.modules                 (S7b) the folder its imports are read from ("" none; Ide::new sets
+//                                  the user's): completion, hover and signature help know the
+//                                  modules' names, and in a script with type annotations the
+//                                  diagnostics check the calls into them.  Read when the script is
+//                                  checked or asked about, so a change of a module shows with the
+//                                  script's next change
 //   editor.show_error(line, col, msg)   a run-time error as an error diagnostic at its place
 //   editor.gutter                  (wave 2, the debugger) CE_BREAKPOINTS on: the column for
 //                                  breakpoints; its clicks land in breakpoint_clicks (lines from
@@ -27,11 +33,31 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use script::Api;
+use script::ls::{Context, Loader};
 use ui::*;
 
 /// the services of JFScript with the app's description
 pub struct Assist<'a> {
     pub api: &'a Api,
+    /// (S7b) the reader of imported files
+    pub load: Option<Loader<'a>>,
+}
+
+impl Assist<'_> {
+    fn cx(&self) -> Context<'_> {
+        Context { api: Some(self.api), host: &[], load: self.load }
+    }
+}
+
+/// (S7b) the text of a module of a folder, as a run reads it (host.rs: Loader::Folder), but nothing
+/// outside the folder: here the app reads, not the script in its frame
+fn module_text(dir: &str, path: &str) -> Option<String> {
+    let path = path.trim().replace('\\', "/");
+    if dir.is_empty() || path.starts_with('/') || path.contains(':') || path.split('/').any(|p| p == "..") {
+        return None;
+    }
+    let parts: Vec<&str> = path.split('/').filter(|p| !matches!(*p, "" | ".")).collect();
+    String::from_utf8(plat::read_file(&format!("{}/{}", dir.trim_end_matches(['/', '\\']), parts.join("/")))?).ok()
 }
 
 fn item_kind(k: script::ls::ItemKind) -> u8 {
@@ -51,15 +77,15 @@ fn item_kind(k: script::ls::ItemKind) -> u8 {
 impl CodeAssist for Assist<'_> {
     fn complete(&mut self, doc: &CodeDoc, at: TextPos, _: bool) -> Option<CompList> {
         let src = doc.text();
-        let c = script::ls::complete(&src, doc.flat(at) as u32, script::ls::Context::new(self.api));
+        let c = script::ls::complete(&src, doc.flat(at) as u32, self.cx());
         let items = c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), insert: String::new() }).collect();
         Some(CompList { start: doc.unflat(c.start as usize), items })
     }
     fn hover(&mut self, doc: &CodeDoc, at: TextPos) -> Option<String> {
-        script::ls::hover(&doc.text(), doc.flat(at) as u32, script::ls::Context::new(self.api)).map(|h| h.text())
+        script::ls::hover(&doc.text(), doc.flat(at) as u32, self.cx()).map(|h| h.text())
     }
     fn signature(&mut self, doc: &CodeDoc, at: TextPos) -> Option<SigHelp> {
-        let s = script::ls::signature(&doc.text(), doc.flat(at) as u32, script::ls::Context::new(self.api))?;
+        let s = script::ls::signature(&doc.text(), doc.flat(at) as u32, self.cx())?;
         Some(SigHelp { label: s.label, params: s.params.iter().map(|&(a, b)| (a as usize, b as usize)).collect(), active: s.active, doc: s.doc })
     }
 }
@@ -72,6 +98,8 @@ pub struct Editor {
     pub gutter: bool,
     /// lines (from 0) clicked in that column, for the debugger to take
     pub breakpoint_clicks: Vec<usize>,
+    /// (S7b) the folder its imports are read from ("" none)
+    pub modules: String,
     /// what the last event did
     pub last: String,
     /// the revision the diagnostics and folds belong to (and the language they were made in)
@@ -90,7 +118,7 @@ const REN: u32 = 0x10;
 
 impl Editor {
     pub fn new(name: &str, text: &str) -> Editor {
-        Editor { doc: CodeDoc::from_text(text), name: String::from(name), gutter: false, breakpoint_clicks: Vec::new(), last: String::from("-"), checked: None, error: None, ren: None, ren_n: 0, ren_sel: false }
+        Editor { doc: CodeDoc::from_text(text), name: String::from(name), gutter: false, breakpoint_clicks: Vec::new(), modules: String::new(), last: String::from("-"), checked: None, error: None, ren: None, ren_n: 0, ren_sel: false }
     }
 
     /// the word at a place ("" when there is none)
@@ -199,8 +227,8 @@ impl Editor {
         self.checked = None;
     }
 
-    // the diagnostics and folds when the text (or the language) changed
-    fn check(&mut self, api: &Api) {
+    /// the diagnostics and folds when the text (or the language) changed (view does it)
+    pub fn check(&mut self, api: &Api) {
         let key = (self.doc.revision(), self.doc.line_count(), crate::texts::language());
         if self.checked == Some(key) {
             return;
@@ -210,7 +238,8 @@ impl Editor {
         }
         self.checked = Some(key);
         let src = self.doc.text();
-        let mut d: Vec<Diag> = script::ls::check(&src, script::ls::Context::new(api))
+        let load = |path: &str| module_text(&self.modules, path);
+        let mut d: Vec<Diag> = script::ls::check(&src, Context::new(api).with_loader(&load))
             .into_iter()
             .map(|x| Diag::new(x.line as usize, x.col as usize, x.end_col as usize, if x.error { DIAG_ERROR } else { DIAG_WARNING }, &x.msg))
             .collect();
@@ -228,13 +257,15 @@ impl Editor {
         let hl = Highlighter::jfs();
         let flags = flags | CE_FOLDS | if self.gutter { CE_BREAKPOINTS } else { 0 };
         let ev = {
-            let mut a = Assist { api };
+            let load = |path: &str| module_text(&self.modules, path);
+            let mut a = Assist { api, load: Some(&load) };
             ui.code_editor_with(id, &mut self.doc, &hl, Some(&mut a), flags)
         };
         for e in ui.code_events(id) {
             let src = self.doc.text();
             match e {
-                CodeEv::Definition(p) => match script::ls::definition(&src, self.doc.flat(p) as u32, script::ls::Context::new(api)) {
+                // (without the modules: the editor shows one file)
+                CodeEv::Definition(p) => match script::ls::definition(&src, self.doc.flat(p) as u32, Context::new(api)) {
                     Some(l) => {
                         let at = self.doc.unflat(l.span.start as usize);
                         self.doc.set_selection(TextSel::at(at));

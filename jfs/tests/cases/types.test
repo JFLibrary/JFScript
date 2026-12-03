@@ -55,3 +55,25 @@ exit: 1
 args: -e "let x: gibtsnicht = 5; print(x)"
 --- stdout
 5
+===
+# (S7b) calls into an imported module, its path relative to the script
+args: --check {dir}/modtypes.jfs
+--- stdout
+{dir}/modtypes.jfs:4:14: Warnung: s muss str sein, nicht int
+{dir}/modtypes.jfs:5:5: Warnung: geo.area: der Parameter r fehlt
+{dir}/modtypes.jfs:6:13: Warnung: geo.area: h muss float sein, nicht str
+===
+# a script from stdin: relative to the working directory
+args: --check -
+--- stdin
+let geo = import("{dir}/mod/typed.jfs")
+let x: str = geo.size
+--- stdout
+<stdin>:2:14: Warnung: x muss str sein, nicht int
+===
+# a module that is not there: nothing is known of any
+args: --check -
+--- stdin
+let geo = import("{dir}/mod/typed.jfs")
+let x: str = geo.size
+import("nope.jfs")

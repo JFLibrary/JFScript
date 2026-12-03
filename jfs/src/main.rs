@@ -6,6 +6,8 @@
 //   jfs [OPTIONS] - [ARGS ...]          the script from standard input
 //   jfs --check FILE.jfs | -e CODE | -  only the diagnostics: "FILE:LINE:COL: Fehler: ..." and
 //                                       the warnings on stdout; exit code 1 when one is an error
+//                                       (S7b: calls into the modules it imports too, when it has
+//                                       type annotations)
 //   jfs --selftest DIR                  the example cases DIR/*.test (selftest.rs; cargo jflib
 //                                       test -p jfs runs tests/cases through tests/cases.uis)
 //   jfs [OPTIONS] --test FILE.jfs ...   the test_* functions of the files (testrun.rs)
@@ -358,7 +360,14 @@ fn check(name: &str, src: &str) -> i32 {
         Ok(_) => Vec::new(),
         Err(d) => d,
     };
-    let mut all: Vec<Diagnostic> = script::check_with(src, script::GLOBALS);
+    // (S7b) the modules it imports, by the paths a run takes: relative to the script
+    let dir = name.rfind(['/', '\\']).map_or("", |i| &name[..=i]);
+    let load = |path: &str| {
+        let path = path.trim().replace('\\', "/");
+        let full = path.starts_with('/') || path.as_bytes().get(1) == Some(&b':');
+        host::module_text(&if full { path } else { format!("{}{}", dir, path) }).ok()
+    };
+    let mut all: Vec<Diagnostic> = script::ls::check(src, &script::ls::CompleteCx { host: &[], load: Some(&load) });
     for d in all.iter_mut() {
         if errors.iter().any(|e| (e.line, e.col, &e.msg) == (d.line, d.col, &d.msg)) {
             d.error = true;

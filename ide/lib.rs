@@ -175,9 +175,11 @@ impl Ide {
         let user = runner.add_set(SetKind::User, t!("Skripte des Anwenders"), Vec::new(), Loader::Folder(cfg.user_dir.clone()));
         let mut console = Console::new();
         console.set = Some(user);
+        let mut editor = Editor::new(&script.name, &script.text);
+        editor.modules = cfg.user_dir.clone();
         Ide {
             runner,
-            editor: Editor::new(&script.name, &script.text),
+            editor,
             console,
             user,
             cfg,
