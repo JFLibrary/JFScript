@@ -5,7 +5,7 @@ Stage S4 of [RICHTUNG.md](RICHTUNG.md) (G5.1, G5.2, G5.5, G8.1): the crate `jfsc
 came in a document -- each set in a frame of rights of its own, with fuel per call and a fuel
 budget per UI frame, and gives the app a console and an editor with JFScript's language services.
 It is built only from JFLib's general widgets (`ui.code_editor` with its `CodeAssist` interface,
-`ui.terminal`, buttons, info bars) and takes JFLib 0.2.1 from crates.io like the rest of this
+`ui.terminal`, buttons, info bars) and takes JFLib 0.2.2 from crates.io like the rest of this
 workspace; JFLib has nothing of it (G8.1). The app that shows it is [`idedemo/`](../idedemo/src/main.rs),
 a drawing board whose shapes scripts automate, as JFLib's `apps/editortest` shows the editor.
 

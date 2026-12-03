@@ -12,18 +12,25 @@ dependencies = [
 
 [[package]]
 name = "jflib-agent-core"
-version = "0.2.1"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fac900bd67eea0928cb84167485121a790dace0590034bfa3818a1ace2d2c6d4"
+checksum = "0e54e4d387698b2df6ecbe521d4eae919cbfd6121517e1674ec9ea53b9f93a7f"
 dependencies = [
+ "jflib-formats",
  "jflib-rt",
 ]
 
 [[package]]
-name = "jflib-rt"
-version = "0.2.1"
+name = "jflib-formats"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72ab83f3f103d920fe7ebcb3579618911af363952d2b0a18492bb43409de3488"
+checksum = "29a6c15c649400a58a3b90ccb815a2908a77b6e2a26ca572cf04e04d4d67553d"
+
+[[package]]
+name = "jflib-rt"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "90acfbb588a49d60961e2abbd7dcb612bb26ae3aaaab1036f17267668253909c"
 
 [[package]]
 name = "jfscript"
