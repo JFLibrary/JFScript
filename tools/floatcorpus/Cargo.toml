@@ -33,7 +33,7 @@ bench = false
 [dependencies]
 script = { package = "jfscript", path = "../../script" }
 # with std: std brings the allocator and the panic handler
-rt = { package = "jflib-rt", version = ">=0.1.0, <0.3", features = ["std"] }
+rt = { package = "jflib-rt", version = ">=0.1.0, <0.4", features = ["std"] }
 
 [profile.dev]
 panic = "abort"
