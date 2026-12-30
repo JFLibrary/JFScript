@@ -78,7 +78,7 @@ impl CodeAssist for Assist<'_> {
     fn complete(&mut self, doc: &CodeDoc, at: TextPos, _: bool) -> Option<CompList> {
         let src = doc.text();
         let c = script::ls::complete(&src, doc.flat(at) as u32, self.cx());
-        let items = c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), insert: String::new() }).collect();
+        let items = c.items.into_iter().map(|i| CompItem { label: i.label, detail: i.detail, doc: i.doc, kind: item_kind(i.kind), insert: String::new(), ..CompItem::default() }).collect();
         Some(CompList { start: doc.unflat(c.start as usize), items })
     }
     fn hover(&mut self, doc: &CodeDoc, at: TextPos) -> Option<String> {
